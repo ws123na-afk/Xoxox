@@ -12,7 +12,7 @@ async function as<T = Record<string, unknown>>(who: Who, sql: string, p: unknown
 const one = async (w: Who, s: string, p: unknown[] = []) => (await as<{ id: string; status: string }>(w, s, p))[0];
 const fails = (p: Promise<unknown>, re: RegExp) => assert.rejects(p, re);
 before(async () => {
-  for (const f of ['local/00_supabase_shim', 'migrations/0001_core', 'migrations/0002_rules', 'migrations/0003_seats', 'migrations/0004_establishment', 'migrations/0005_controls']) await db.exec(readFileSync(`supabase/${f}.sql`, 'utf8'));
+  for (const f of ['local/00_supabase_shim', 'migrations/0001_core', 'migrations/0002_rules', 'migrations/0003_seats', 'migrations/0004_establishment', 'migrations/0005_controls', 'migrations/0006_search_path']) await db.exec(readFileSync(`supabase/${f}.sql`, 'utf8'));
   for (const s of ['A', 'B', 'C', 'X'] as const) { await db.query('insert into auth.users values ($1,$2)', [uid[s], `${s}@test.local`]); await db.query('update public.members set user_id=$1 where seat=$2', [uid[s], s]); }
   await db.exec("insert into public.tasks (code, title, owners, priority, due_day) values ('01','Receive licence','{C}','P0',15),('04','Open account','{C}','P0',15); insert into public.task_dependencies select a.id, b.id from public.tasks a, public.tasks b where a.code='04' and b.code='01'");
 });
@@ -20,7 +20,7 @@ before(async () => {
 test('three seats exist, and the private plan loads when it is present', async () => {
   assert.equal((await as('A', 'select 1 from members')).length, 3);
   if (!existsSync('private/plan.sql')) return; const full = new PGlite();
-  for (const f of ['supabase/local/00_supabase_shim', 'supabase/migrations/0001_core', 'supabase/migrations/0002_rules', 'supabase/migrations/0003_seats', 'supabase/migrations/0004_establishment', 'supabase/migrations/0005_controls', 'private/plan']) await full.exec(readFileSync(`${f}.sql`, 'utf8'));
+  for (const f of ['supabase/local/00_supabase_shim', 'supabase/migrations/0001_core', 'supabase/migrations/0002_rules', 'supabase/migrations/0003_seats', 'supabase/migrations/0004_establishment', 'supabase/migrations/0005_controls', 'supabase/migrations/0006_search_path', 'private/plan']) await full.exec(readFileSync(`${f}.sql`, 'utf8'));
   assert.deepEqual((await full.query('select (select count(*)::int from tasks) t, (select count(*)::int from phases) p')).rows, [{ t: 32, p: 6 }]); await full.close();
 });
 test('every public table has row-level security', async () => { const r = await db.query("select relname from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and relkind='r' and not relrowsecurity"); assert.deepEqual(r.rows, []); });
@@ -143,3 +143,4 @@ test('a staff account cannot read money, files or history, or write', async () =
   await db.query("insert into auth.users values ('00000000-0000-4000-8000-0000000000ee','staff@test.local')"); await db.query("insert into members(user_id,role,display_name) values('00000000-0000-4000-8000-0000000000ee','staff','Staff')"); const me = uid.X; (uid as Record<string, string>).X = '00000000-0000-4000-8000-0000000000ee';
   try { for (const t of ['ledger', 'contributions', 'files', 'audit_log']) assert.equal((await as('X', `select 1 from ${t}`)).length, 0, t); assert.ok((await as('X', 'select 1 from tasks')).length); await fails(as('X', "insert into customers(name) values('x')"), /row-level security/); } finally { (uid as Record<string, string>).X = me; }
 });
+test('every rule function looks up names in a fixed place', async () => { assert.deepEqual((await db.query("select proname from pg_proc where pronamespace='app'::regnamespace and proconfig is null")).rows, []); });
