@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { ArrowRight } from '@phosphor-icons/react/dist/ssr';
 import { ui } from '@/content/site';
-import { groups, inGroup, photos, services, type Service } from '@/content/services';
+import { areaOf, areas, inArea, photos, type Service } from '@/content/services';
 import { tr, type Locale } from '@/lib/i18n';
 import { FigureArt } from './Figures';
 
@@ -13,14 +13,14 @@ export function ActivityRow({ locale, s }: { locale: Locale; s: Service }) {
       <ArrowRight size={24} className="act-arrow mt-1 hidden text-accent-text rtl:-scale-x-100 md:block" aria-hidden />
     </Link></li>;
 }
-/** Name, promise and examples for each activity, one band per licence group. */
+/** Name, promise and examples for each activity, one band per area. */
 export function ActivityBands({ locale }: { locale: Locale }) {
-  return <div>{groups.map((g) => <section key={g.id} id={g.id} className=" border-t border-line-strong py-10 md:py-16 lg:grid lg:grid-cols-[1fr_2.2fr] lg:gap-16">
+  return <div>{areas.map((g) => <section key={g.id} id={g.id} className=" border-t border-line-strong py-10 md:py-16 lg:grid lg:grid-cols-[1fr_2.2fr] lg:gap-16">
     <div><div className="lg:sticky lg:top-28"><h2 className="big">{tr(g.t, locale)}</h2><p className="mt-3 max-w-[30ch] text-lg text-soft">{tr(g.p, locale)}</p></div></div>
-    <ul className="mt-6 lg:-mt-6">{inGroup(g.id).map((s) => <ActivityRow key={s.slug} locale={locale} s={s} />)}</ul></section>)}</div>;
+    <ul className="mt-6 lg:-mt-6">{inArea(g.id).map((s) => <ActivityRow key={s.slug} locale={locale} s={s} />)}</ul></section>)}</div>;
 }
-/** Plain ruled links to the neighbours of a page: same licence group first, otherwise same division. */
+/** Plain ruled links to the neighbours of a page: same area, or parts when the area has nothing open. */
 export function Siblings({ locale, of: s }: { locale: Locale; of: Service }) {
-  const list = (s.group ? inGroup(s.group) : services.filter((x) => x.division === s.division)).filter((x) => x.slug !== s.slug); const more = list.length ? list : inGroup('trade');
+  const list = inArea(areaOf(s.slug).id).filter((x) => x.slug !== s.slug); const more = list.some((x) => x.open) ? list : [...list, ...inArea('parts')];
   return <ul className="border-t border-line-strong">{more.map((x) => <li key={x.slug} className="border-b border-line"><Link href={`/${locale}/services/${x.slug}`} className="act-row grid min-h-14 grid-cols-[1fr_auto] items-center gap-x-8 py-4 md:grid-cols-[1fr_1.6fr_auto]"><span className="act-name text-xl font-semibold tracking-tight">{tr(x.t, locale)}</span><span className="hidden text-soft md:block">{tr(x.lead, locale)}</span><ArrowRight size={20} className="act-arrow text-accent-text rtl:-scale-x-100" aria-hidden /></Link></li>)}</ul>;
 }

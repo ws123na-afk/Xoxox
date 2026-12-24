@@ -14,14 +14,14 @@ export const ui = {
   menu: T('Menu', 'القائمة'), close: T('Close', 'إغلاق'),
   theme: T('Switch between dark and light', 'التبديل بين الداكن والفاتح'),
   skip: T('Skip to content', 'تخطَّ إلى المحتوى'),
-  divisions: T('Divisions', 'الأقسام'), activities: T('Activities', 'الأنشطة'), unsure: T('Not sure? Describe what you need', 'غير متأكد؟ صف ما تحتاجه'), all: T('See all activities', 'عرض كل الأنشطة'), services: T('Services', 'الخدمات'), parts: T('Spare parts', 'قطع الغيار'),
+  divisions: T('Divisions', 'الأقسام'), activities: T('What we do', 'ماذا نقدم'), unsure: T('Not sure? Describe what you need', 'غير متأكد؟ صف ما تحتاجه'), all: T('See everything we cover', 'اطّلع على كل ما نغطيه'), services: T('Services', 'الخدمات'), parts: T('Spare parts', 'قطع الغيار'),
   software: T('Software', 'البرمجيات'), industries: T('Industries', 'القطاعات'), about: T('About', 'عن الشركة'),
   partners: T('Partnerships', 'الشراكات'), contact: T('Contact', 'اتصل بنا'), quote: T('Get a quote', 'احصل على عرض سعر'),
   privacy: T('Privacy policy', 'سياسة الخصوصية'), terms: T('Terms and conditions', 'الشروط والأحكام'), warranty: T('Warranty and returns', 'الضمان والإرجاع'),
   company: T('Company', 'الشركة'), legal: T('Legal', 'قانوني'),
   now: T('Taking requests', 'نستقبل الطلبات'), later: T('Register interest', 'سجّل اهتمامك'),
   tagline: T('Connecting Industries. Powering Progress.', 'نربط الصناعات. ندعم التقدّم.'),
-  partOf: T('Part of', 'ضمن'),
+  guides: T('Guides', 'أدلة'), partOf: T('Part of', 'ضمن'),
 };
 
 export const home = {
@@ -30,7 +30,7 @@ export const home = {
   noNumber: T('No number?', 'لا تعرف الرقم؟'), sendPhoto: T('Send a photo or describe the part', 'أرسل صورة أو صف القطعة'),
   brandline: T('One Vision. Infinite Possibilities.', 'رؤية واحدة. إمكانات بلا حدود.'),
   explore: T('See everything we do', 'اطّلع على كل ما نقدمه'),
-  divisionsH: T('What we do', 'ماذا نقدم'),
+  divisionsH: T('What we cover', 'ما نغطيه'),
   orderH: T('How a parts order runs', 'كيف يسير طلب القطع'),
   order: [
     { t: T('You send the number', 'ترسل الرقم'), p: T('OEM number, VIN or machine serial, with quantity. A photo of the data plate works too.', 'رقم القطعة أو الهيكل أو الرقم التسلسلي مع الكمية. وصورة لوحة البيانات تكفي أيضاً.') },

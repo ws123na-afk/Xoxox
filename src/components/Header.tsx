@@ -4,7 +4,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { ui } from '@/content/site';
-import { groups, inGroup } from '@/content/services';
+import { areas, inArea } from '@/content/services';
 import { tr, type Locale } from '@/lib/i18n';
 import { useReduced } from './hooks';
 import { Globe, CaretDown } from '@phosphor-icons/react/dist/ssr';
@@ -52,9 +52,9 @@ export function Header({ locale }: { locale: Locale }) {
         <Link href={`/${locale}`} aria-label="OMNEX Gulf Solutions" className="brand me-auto flex items-center py-2"><Wordmark /></Link>
         <nav className="hidden items-center lg:flex me-auto" ref={bar} aria-label={tr(ui.menu, locale)} onClick={(e) => { if ((e.target as Element).closest('a')) setMega(false); }}>
           <button ref={trig} type="button" aria-expanded={mega} aria-controls="activities-menu" onClick={() => setMega(!mega)} className={`flex h-11 items-center gap-1.5 rounded-lg px-3 text-sm font-medium transition-colors hover:text-accent-text ${mega || inside ? 'text-accent-text' : ''}`}>{tr(ui.activities, locale)}<CaretDown size={14} weight="bold" className={`transition-transform duration-500 ${mega ? 'rotate-180' : ''}`} aria-hidden /></button>
-          {mega && <div id="activities-menu" data-lenis-prevent className="mega-menu"><div className="shell grid !items-start gap-x-12 py-10 lg:grid-cols-[1fr_1.7fr_1fr]">
-            {groups.map((g) => <div key={g.id}><p className="border-b border-line-strong pb-3 text-sm text-soft">{tr(g.t, locale)}</p><ul className={g.id === 'services' ? 'grid grid-cols-2 gap-x-8' : ''}>{inGroup(g.id).map((s) => <li key={s.slug}><Link aria-current={path === `/${locale}/services/${s.slug}` ? 'page' : undefined} className="flex min-h-12 items-center py-2 text-base leading-snug" href={`/${locale}/services/${s.slug}`}>{tr(s.t, locale)}</Link></li>)}</ul></div>)}
-            <div className="mt-6 flex gap-8 border-t border-line pt-4 text-sm lg:col-span-3"><Link className="flex min-h-11 items-center underline underline-offset-4" href={`/${locale}/divisions`}>{tr(ui.all, locale)}</Link><Link className="flex min-h-11 items-center underline underline-offset-4" href={`/${locale}/quote?kind=general`}>{tr(ui.unsure, locale)}</Link></div>
+          {mega && <div id="activities-menu" data-lenis-prevent className="mega-menu"><div className="shell grid !items-start gap-x-12 py-10 lg:grid-cols-[1fr_1fr_1.7fr_1fr]">
+            {areas.map((g) => <div key={g.id}><p className="border-b border-line-strong pb-3 text-sm text-soft">{tr(g.t, locale)}</p><ul className={g.id === 'systems' ? 'grid grid-cols-2 gap-x-8' : ''}>{inArea(g.id).map((s) => <li key={s.slug}><Link aria-current={path === `/${locale}/services/${s.slug}` ? 'page' : undefined} className="flex min-h-12 items-center py-2 text-base leading-snug" href={`/${locale}/services/${s.slug}`}>{tr(s.t, locale)}</Link></li>)}</ul></div>)}
+            <div className="mt-6 flex gap-8 border-t border-line pt-4 text-sm lg:col-span-4"><Link className="flex min-h-11 items-center underline underline-offset-4" href={`/${locale}/divisions`}>{tr(ui.all, locale)}</Link><Link className="flex min-h-11 items-center underline underline-offset-4" href={`/${locale}/quote?kind=general`}>{tr(ui.unsure, locale)}</Link></div>
           </div></div>}
           {nav.map(([h, t]) => { const on = path.startsWith(`/${locale}${h}`); return <Link key={h} href={`/${locale}${h}`} aria-current={on ? 'page' : undefined} className={`flex h-11 items-center rounded-lg px-3 text-sm font-medium transition-colors ${on ? 'bg-raised' : 'text-soft hover:text-ink'}`}>{tr(t, locale)}</Link>; })}
         </nav>
@@ -66,7 +66,7 @@ export function Header({ locale }: { locale: Locale }) {
       <AnimatePresence>
         {open && (
           <motion.nav id="mobile-menu" data-lenis-prevent onClick={(e) => { if ((e.target as Element).closest('a')) setOpen(false); }} aria-label={tr(ui.menu, locale)} initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.3, ease: EASE }} className="pointer-events-auto fixed inset-x-0 top-[68px] h-[calc(100svh-68px)] overflow-y-auto bg-bg px-6 pb-8 pt-6 md:top-[82px] md:h-[calc(100svh-82px)] lg:hidden">
-            {groups.map((g) => <div key={g.id} className="mb-6"><p className="border-b border-line-strong pb-2 text-soft">{tr(g.t, locale)}</p><ul>{inGroup(g.id).map((s) => <li key={s.slug}><Link className="flex min-h-11 items-center text-lg font-semibold" href={`/${locale}/services/${s.slug}`}>{tr(s.t, locale)}</Link></li>)}</ul></div>)}
+            {areas.map((g) => <div key={g.id} className="mb-6"><p className="border-b border-line-strong pb-2 text-soft">{tr(g.t, locale)}</p><ul>{inArea(g.id).map((s) => <li key={s.slug}><Link className="flex min-h-11 items-center text-lg font-semibold" href={`/${locale}/services/${s.slug}`}>{tr(s.t, locale)}</Link></li>)}</ul></div>)}
             <div className="border-b border-line-strong" />
             {[['/divisions', ui.all] as const, ...nav, ['/contact', ui.contact] as const].map(([h, t], i) => <motion.div key={h} initial={reduced ? false : { opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: EASE, delay: Math.min(i * 0.06, 0.4) }}><Link href={`/${locale}${h}`} className="block py-2 text-xl font-semibold">{tr(t, locale)}</Link></motion.div>)}
             <Link href={`/${locale}/quote`} className="btn btn-pri mt-6 w-full">{tr(ui.quote, locale)}</Link>
