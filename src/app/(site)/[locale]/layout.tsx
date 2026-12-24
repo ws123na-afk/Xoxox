@@ -4,6 +4,7 @@ import '@fontsource/ibm-plex-sans-arabic/arabic-400.css';
 import '@fontsource/ibm-plex-sans-arabic/arabic-500.css';
 import '@fontsource/ibm-plex-sans-arabic/arabic-600.css';
 import '../../globals.css';
+import './industrial.css';
 import type { Metadata, Viewport } from 'next';
 import { notFound } from 'next/navigation';
 import { isLocale, locales } from '@/lib/i18n';
@@ -21,7 +22,7 @@ export default async function Layout({ children, params }: { children: React.Rea
   const { locale } = await params; if (!isLocale(locale)) notFound();
   const org = { '@context': 'https://schema.org', '@type': 'Organization', name: company.legalName, url: company.url, areaServed: 'AE', ...(company.email && { email: company.email }) };
   return (
-    <html lang={locale} dir={locale === 'ar' ? 'rtl' : 'ltr'} suppressHydrationWarning>
+    <html className="public-site" lang={locale} dir={locale === 'ar' ? 'rtl' : 'ltr'} suppressHydrationWarning>
       <head><script dangerouslySetInnerHTML={{ __html: `try{var t=localStorage.getItem('omnex-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}` }} /></head>
       <body>
         <Header locale={locale} /><main id="main">{children}</main><Footer locale={locale} /><SmoothScroll />

@@ -1,5 +1,6 @@
 # Implementation tracker
 Last updated 24 December 2026.
+- Public redesign: bilingual industrial showcase, VIN lookup, full-width navigation, sourcing terms and reordered division directory. Previous accessibility results predate this design.
 ## Done and tested
 - 9 main pages, 6 division pages, 10 activity pages, 3 legal drafts, all in English and Arabic
 - Quotation, supplier, distributor and contact forms, saved to the database with attachments

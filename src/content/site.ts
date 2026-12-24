@@ -16,7 +16,7 @@ export const ui = {
   skip: T('Skip to content', 'تخطَّ إلى المحتوى'),
   divisions: T('Divisions', 'الأقسام'), services: T('Services', 'الخدمات'), parts: T('Spare parts', 'قطع الغيار'),
   software: T('Software', 'البرمجيات'), industries: T('Industries', 'القطاعات'), about: T('About', 'عن الشركة'),
-  partners: T('Partners', 'الشركاء'), contact: T('Contact', 'اتصل بنا'), quote: T('Get a quotation', 'احصل على عرض سعر'),
+  partners: T('Partners', 'الشركاء'), contact: T('Contact', 'اتصل بنا'), quote: T('Get a quote', 'احصل على عرض سعر'),
   privacy: T('Privacy policy', 'سياسة الخصوصية'), terms: T('Terms and conditions', 'الشروط والأحكام'), warranty: T('Warranty and returns', 'الضمان والإرجاع'),
   company: T('Company', 'الشركة'), legal: T('Legal', 'قانوني'),
   now: T('Taking requests', 'نستقبل الطلبات'), later: T('Register interest', 'سجّل اهتمامك'),

@@ -5,7 +5,8 @@ import { serviceBySlug, services, divisionById, type Service } from '@/content/s
 import { legal, reviewed, draftNote } from '@/content/legal';
 import { T, tr, type Locale } from '@/lib/i18n';
 import type { Kind } from '@/lib/enquiry';
-import { Benefits, Faq, FinalCta, Hero, How, Problem, Proof, TaglineSection } from '@/components/Landing';
+import { Showcase } from '@/components/Showcase';
+import { Faq, FinalCta, How } from '@/components/Landing';
 import { Stage } from '@/components/Stage';
 import { DivisionIndex } from '@/components/DivisionIndex';
 import { TyreBoard } from '@/components/TyreBoard';
@@ -37,16 +38,17 @@ const Order = ({ locale }: P) => <div className="grid gap-x-16 gap-y-10 lg:grid-
 
 export function HomeView({ locale }: P) {
   return <>
-    <Hero locale={locale} />
-    <section className="shell pb-16"><div className="night rounded-3xl p-4 md:p-8"><h2 className="sr-only">{tr(home.explodeH, locale)}</h2><Explorer locale={locale} /></div></section>
-    <Section><Problem locale={locale} /></Section>
-    <Section><Benefits locale={locale} /></Section>
-    <TaglineSection locale={locale} />
+    <Showcase locale={locale} />
+    <section className="bg-surface py-16 md:py-20"><div className="shell">
+      <div className="kicker">{tr(ui.services,locale)}</div>
+      <h2 className="big mb-10 mt-4">{tr(T('Explore our divisions','اكتشف أقسامنا'),locale)}</h2>
+      <DivisionIndex locale={locale} />
+    </div></section>
     <Section><How locale={locale} /></Section>
+    <Night><h2 className="sr-only">{tr(home.explodeH, locale)}</h2><Explorer locale={locale} /></Night>
     <Stage locale={locale} />
-    <Section><h2 className="big mb-12 text-center">{tr(home.divisionsH, locale)}</h2><DivisionIndex locale={locale} /></Section>
     <Section><TyreDemo locale={locale} /></Section>
-    <Section><Proof locale={locale} /></Section>
+
     <Section><h2 className="big">{tr(home.mapH, locale)}</h2><p className="mb-10 mt-4 max-w-[60ch] text-lg text-soft">{tr(home.mapP, locale)}</p><GulfMap locale={locale} /></Section>
     <Section><Faq locale={locale} /></Section>
     <FinalCta locale={locale} />
