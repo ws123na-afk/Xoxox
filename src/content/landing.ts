@@ -1,0 +1,45 @@
+import { T } from '@/lib/i18n';
+/** Landing copy written to the landing-page-design skill. Every claim here is a rule or a step OMNEX already follows. No invented numbers, customers or guarantees. */
+export const landing = {
+  h1: T('Truck and machinery parts, checked for fit before you pay.', 'قطع شاحنات ومعدات نتحقق من توافقها قبل أن تدفع.'),
+  sub: T('Send a part number, a VIN or a photo. You get genuine, OEM and aftermarket options side by side, with landed price, lead time and warranty.', 'أرسل رقم القطعة أو الهيكل أو صورة. تصلك الخيارات الأصلية وOEM والبديلة جنباً إلى جنب مع السعر الواصل ومدة التوريد والضمان.'),
+  proof: [T('Grade named on every line', 'الدرجة مذكورة في كل بند'), T('Nothing bought until you confirm', 'لا نشتري شيئاً قبل تأكيدك')],
+  problemH: T('The wrong part costs you twice', 'القطعة الخاطئة تكلّفك مرتين'),
+  problemP: T('You pay for it, then you pay for the machine that stands still while you look for the right one.', 'تدفع ثمنها، ثم تدفع ثمن توقف المعدة وأنت تبحث عن الصحيحة.'),
+  usual: T('How it usually goes', 'ما يحدث عادة'), ours: T('How we do it', 'كيف نعمل نحن'),
+  pairs: [
+    [T('A price with no word on genuine or copy', 'سعر دون توضيح هل هي أصلية أم مقلدة'), T('Genuine, OEM or aftermarket written on every line', 'أصلية أو OEM أو بديلة مكتوبة في كل بند')],
+    [T('The part arrives and does not fit', 'تصل القطعة ولا تناسب'), T('Your number is checked against the machine before we quote', 'نطابق رقمك مع المعدة قبل التسعير')],
+    [T('Freight and duty appear later', 'الشحن والجمارك تظهر لاحقاً'), T('One landed price, with an expiry date', 'سعر واصل واحد مع تاريخ صلاحية')],
+  ],
+  benefitsH: T('What you get with every quotation', 'ما تحصل عليه مع كل عرض سعر'),
+  benefits: [
+    { i: 'fit', t: T('Parts that match your machine', 'قطع تطابق معدتك'), p: T('We compare the number with your VIN or serial plate first.', 'نقارن الرقم أولاً مع رقم الهيكل أو لوحة المعدة.') },
+    { i: 'compare', t: T('A real choice on price', 'خيار حقيقي في السعر'), p: T('Three grades side by side, so you decide where to save.', 'ثلاث درجات جنباً إلى جنب لتقرر أين توفّر.') },
+    { i: 'inspect', t: T('Checked before it reaches you', 'مفحوصة قبل أن تصلك'), p: T('Parts are photographed and inspected on arrival.', 'تُصوَّر القطع وتُفحص عند الوصول.') },
+    { i: 'write', t: T('Terms you can hold us to', 'شروط يمكنك محاسبتنا عليها'), p: T('Warranty, lead time and expiry are in writing.', 'الضمان ومدة التوريد والصلاحية مكتوبة.') },
+  ],
+  tagline: T('The part, the data and the software behind your fleet. One team answers for all three.', 'القطعة والبيانات والبرنامج خلف أسطولك. فريق واحد مسؤول عن الثلاثة.'),
+  howH: T('How it works', 'كيف نعمل'),
+  how: [
+    { t: T('Send the number', 'أرسل الرقم'), p: T('Part number, VIN, serial or a photo of the data plate.', 'رقم القطعة أو الهيكل أو الرقم التسلسلي أو صورة اللوحة.') },
+    { t: T('Compare the options', 'قارن الخيارات'), p: T('We verify the fit, then quote each grade in writing.', 'نتحقق من التوافق ثم نسعّر كل درجة كتابياً.') },
+    { t: T('Confirm and receive', 'أكّد واستلم'), p: T('We buy after you confirm, inspect the part, then deliver it.', 'نشتري بعد تأكيدك ونفحص القطعة ثم نسلّمها.') },
+  ],
+  storyH: T('Three sides of one company', 'ثلاثة جوانب لشركة واحدة'),
+  proofH: T('What we promise in writing', 'ما نلتزم به كتابياً'),
+  proofP: T('We are a new company, so we show you our rules instead of borrowed logos.', 'نحن شركة جديدة، لذلك نعرض عليك قواعدنا بدلاً من شعارات مستعارة.'),
+  faqH: T('Questions buyers ask', 'أسئلة يطرحها المشترون'),
+  faq: [
+    { q: T('What if I do not have the part number?', 'ماذا لو لم يكن لدي رقم القطعة؟'), a: T('Send a clear photo of the part and the data plate. A VIN or machine serial also works. We come back to you if we need a measurement.', 'أرسل صورة واضحة للقطعة ولوحة البيانات. ويكفي أيضاً رقم الهيكل أو الرقم التسلسلي. ونعود إليك إن احتجنا إلى قياس.') },
+    { q: T('Is the part genuine or aftermarket?', 'هل القطعة أصلية أم بديلة؟'), a: T('Every line on the quotation says genuine, OEM or aftermarket. For aftermarket parts we also name the brand.', 'كل بند في العرض يوضح: أصلية أو OEM أو بديلة. وفي القطع البديلة نذكر العلامة أيضاً.') },
+    { q: T('Are you an authorised dealer?', 'هل أنتم وكيل معتمد؟'), a: T('No. We are an independent supplier. Makers’ names on this site show what a part fits.', 'لا. نحن مورّد مستقل. وأسماء المصنّعين في الموقع لبيان التوافق فقط.') },
+    { q: T('When do I pay?', 'متى أدفع؟'), a: T('After you confirm the quotation. A purchase order and an advance payment release the order to the supplier. This website takes no payments.', 'بعد تأكيد عرض السعر. أمر الشراء والدفعة المقدمة يطلقان الطلب لدى المورّد. ولا يستقبل هذا الموقع أي مدفوعات.') },
+    { q: T('What if the part arrives damaged or wrong?', 'ماذا لو وصلت القطعة تالفة أو خاطئة؟'), a: T('We photograph and check parts on arrival, before delivery. The warranty and return terms for your part are written on the quotation.', 'نصوّر القطع ونفحصها عند الوصول وقبل التسليم. وشروط الضمان والإرجاع لقطعتك مكتوبة في عرض السعر.') },
+    { q: T('Which countries do you supply?', 'ما الدول التي تورّدون إليها؟'), a: T('We start in the UAE. Saudi Arabia is next, through local partners. Other Gulf markets follow when permissions are in place.', 'نبدأ من الإمارات. والسعودية هي التالية عبر شركاء محليين. ثم بقية أسواق الخليج عند اكتمال التصاريح.') },
+    { q: T('Can you build software for our fleet too?', 'هل تبنون برمجيات لأسطولنا أيضاً؟'), a: T('Yes. Tyre Pulse tracks tyres by position, history and cost, and we build systems, apps and websites to order.', 'نعم. يتابع Tyre Pulse الإطارات حسب الموضع والسجل والتكلفة، ونبني أنظمة وتطبيقات ومواقع حسب الطلب.') },
+    { q: T('Can I buy online?', 'هل يمكنني الشراء عبر الإنترنت؟'), a: T('Not yet. The online store is not open, so every order runs through a written quotation.', 'ليس بعد. المتجر الإلكتروني غير مفتوح، لذلك يمر كل طلب عبر عرض سعر مكتوب.') },
+  ],
+  finalH: T('Send the number. Pay only after you confirm.', 'أرسل الرقم. وادفع بعد التأكيد فقط.'),
+  finalP: T('If you decide not to go ahead, you owe us nothing for the quotation.', 'وإن قررت عدم المتابعة فلا تدين لنا بشيء مقابل عرض السعر.'),
+};

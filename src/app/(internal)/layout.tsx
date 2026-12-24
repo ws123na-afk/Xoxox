@@ -1,8 +1,5 @@
 import '@fontsource-variable/geist/index.css';
-import '@fontsource/barlow/400.css';
-import '@fontsource/barlow/500.css';
-import '@fontsource/barlow/600.css';
-import '@fontsource/barlow-semi-condensed/600.css';
+import '@fontsource-variable/manrope/index.css';
 import '../globals.css';
 import type { Metadata } from 'next';
 export const metadata: Metadata = { title: 'OMNEX dashboard', robots: { index: false, follow: false } };

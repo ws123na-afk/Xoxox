@@ -51,15 +51,15 @@ export function EnquiryForm({ locale, fixed }: { locale: Locale; fixed?: Kind })
     } catch { setErr({ form: t(L.eSrv) }); } finally { setBusy(false); }
   }
   if (ref) return (
-    <div className="border border-line bg-surface p-8"><h2 ref={done} tabIndex={-1} className="mid outline-none">{t(L.okH)}</h2><p className="mt-4 text-soft">{t(L.okP)}</p><p dir="ltr" className="mt-2 text-[28px] font-semibold tracking-tight">{ref}</p>
-      <button type="button" className="btn btn-sec mt-7" onClick={() => setRef(null)}>{t(L.again)}</button></div>
+    <div className="rounded-3xl bg-surface p-8"><h2 ref={done} tabIndex={-1} className="mid outline-none">{t(L.okH)}</h2><p className="mt-4 text-soft">{t(L.okP)}</p><p dir="ltr" className="mt-2 text-2xl font-semibold tracking-tight">{ref}</p>
+      <button type="button" className="btn btn-sec mt-6" onClick={() => setRef(null)}>{t(L.again)}</button></div>
   );
   const F = ({ n, l, e: er, ...p }: { n: string; l: { en: string; ar: string }; e?: string } & React.InputHTMLAttributes<HTMLInputElement>) => (
     <label className="field"><span>{t(l)}</span><input id={`q-${n}`} name={n} aria-invalid={!!er} aria-describedby={er ? `e-${n}` : undefined} {...p} />{er && <span id={`e-${n}`} className="text-bad">{er}</span>}</label>
   );
   const truck = categories.find((c) => c.id === cat)?.group; const list = truck ? makes[truck] : [...makes.truck, ...makes.machine];
   return (
-    <form ref={form} onSubmit={submit} noValidate className="grid gap-5 border border-line bg-surface p-5 sm:grid-cols-2 sm:p-8">
+    <form ref={form} onSubmit={submit} noValidate className="grid gap-6 rounded-3xl bg-surface p-6 sm:grid-cols-2 sm:p-8">
       <input type="hidden" name="locale" value={locale} />
       <div aria-hidden className="absolute -start-[9999px]"><label>Website<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
       {fixed ? <input type="hidden" name="kind" value={fixed} /> : <label className="field sm:col-span-2"><span>{t(L.kind)}</span><select id="q-kind" name="kind" value={kind} onChange={(e) => setKind(e.target.value as Kind)}>{kinds.map((k) => <option key={k} value={k}>{t(KT[k])}</option>)}</select></label>}
@@ -68,13 +68,13 @@ export function EnquiryForm({ locale, fixed }: { locale: Locale; fixed?: Kind })
         {F({ n: 'make', l: L.make, list: 'makes' })}<datalist id="makes">{list.map((m) => <option key={m} value={m} />)}</datalist>
         {F({ n: 'model', l: L.model })}{F({ n: 'part_number', l: L.pn, dir: 'ltr', e: err.parts })}{F({ n: 'vin', l: L.vin, dir: 'ltr' })}{F({ n: 'quantity', l: L.qty, inputMode: 'numeric' })}
       </>}
-      <p className="mid border-t border-line pt-5 font-semibold sm:col-span-2">{t(L.gYou)}</p>
+      <p className="mid border-t border-line pt-6 font-semibold sm:col-span-2">{t(L.gYou)}</p>
       {F({ n: 'name', l: L.name, autoComplete: 'name', required: true, e: err.name })}{F({ n: 'email', l: L.email, type: 'email', autoComplete: 'email', dir: 'ltr', required: true, e: err.email })}
       {F({ n: 'company', l: L.company, autoComplete: 'organization' })}{F({ n: 'phone', l: L.phone, type: 'tel', autoComplete: 'tel', dir: 'ltr' })}
       <label className="field sm:col-span-2"><span>{t(L.msg)}</span><textarea id="q-message" name="message" maxLength={4000} /></label>
-      <label className="field sm:col-span-2"><span>{t(L.files)}</span><input id="q-files" name="files" type="file" multiple accept={FILE_TYPES.join(',')} aria-describedby="files-help" aria-invalid={!!err.files} className="!py-2.5" /><span id="files-help" className={err.files ? 'text-bad' : 'font-normal text-soft'}>{err.files ?? t(L.fh)}</span></label>
-      <div className="sm:col-span-2"><label className="flex items-start gap-3 text-[15px] text-soft"><input id="q-consent" name="consent" type="checkbox" aria-invalid={!!err.consent} className="mt-1 size-5 shrink-0 accent-[var(--accent)]" /><span>{t(L.consent)} <Link className="text-accent-text underline underline-offset-4" href={`/${locale}/legal/privacy`}>{t(L.pp)}</Link>.</span></label>{err.consent && <p className="mt-2 text-[14.5px] text-bad">{err.consent}</p>}</div>
-      <div className="flex flex-wrap items-center gap-5 sm:col-span-2"><button className="btn btn-pri min-w-44" disabled={busy}>{t(busy ? L.sending : L.send)}</button><p role="alert" className="max-w-[48ch] text-[15px] text-bad">{err.form}</p></div>
+      <label className="field sm:col-span-2"><span>{t(L.files)}</span><input id="q-files" name="files" type="file" multiple accept={FILE_TYPES.join(',')} aria-describedby="files-help" aria-invalid={!!err.files} className="!py-2" /><span id="files-help" className={err.files ? 'text-bad' : 'font-normal text-soft'}>{err.files ?? t(L.fh)}</span></label>
+      <div className="sm:col-span-2"><label className="flex items-start gap-3 text-sm text-soft"><input id="q-consent" name="consent" type="checkbox" aria-invalid={!!err.consent} className="mt-1 size-5 shrink-0 accent-[var(--accent)]" /><span>{t(L.consent)} <Link className="text-accent-text underline underline-offset-4" href={`/${locale}/legal/privacy`}>{t(L.pp)}</Link>.</span></label>{err.consent && <p className="mt-2 text-sm text-bad">{err.consent}</p>}</div>
+      <div className="flex flex-wrap items-center gap-6 sm:col-span-2"><button className="btn btn-pri min-w-44" disabled={busy}>{t(busy ? L.sending : L.send)}</button><p role="alert" className="max-w-[48ch] text-sm text-bad">{err.form}</p></div>
     </form>
   );
 }

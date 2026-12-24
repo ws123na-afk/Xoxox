@@ -6,6 +6,7 @@ Last updated 24 December 2026.
 - Dashboard: overview, tasks, roadmap, decisions, meetings, projects, requests, customers, pipeline, quotations, subscriptions, marketing, suppliers, parts, purchase orders, ledger, contributions, profit and loss, compliance, risks, documents, calendar, report, activity, settings
 - Redesign after the Mobbin review: Barlow type, platinum default with a dark switch, part number search in the hero, division index, numbered exploded view, tyre board, data plate guide, category table with filter, grades table, real tables in the dashboard
 - Accessibility scan (axe, WCAG 2.2 AA rules): 48 page views, English, Arabic, dark, phone, no failures
+- Full rebuild to the landing-page-design skill: new hero, benefits, tagline, three steps, FAQ with search markup, final call, floating menu, share image, 3D mixer story
 ## Built, not tested
 - Supabase sign-in, Supabase storage, Resend email: need real accounts
 - Lighthouse scores on a real host and phone

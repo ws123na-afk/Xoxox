@@ -16,7 +16,7 @@ export const ui = {
   skip: T('Skip to content', 'تخطَّ إلى المحتوى'),
   divisions: T('Divisions', 'الأقسام'), services: T('Services', 'الخدمات'), parts: T('Spare parts', 'قطع الغيار'),
   software: T('Software', 'البرمجيات'), industries: T('Industries', 'القطاعات'), about: T('About', 'عن الشركة'),
-  partners: T('Partners', 'الشركاء'), contact: T('Contact', 'اتصل بنا'), quote: T('Request a quotation', 'اطلب عرض سعر'),
+  partners: T('Partners', 'الشركاء'), contact: T('Contact', 'اتصل بنا'), quote: T('Get a quotation', 'احصل على عرض سعر'),
   privacy: T('Privacy policy', 'سياسة الخصوصية'), terms: T('Terms and conditions', 'الشروط والأحكام'), warranty: T('Warranty and returns', 'الضمان والإرجاع'),
   company: T('Company', 'الشركة'), legal: T('Legal', 'قانوني'),
   now: T('Taking requests', 'نستقبل الطلبات'), later: T('Register interest', 'سجّل اهتمامك'),
@@ -65,15 +65,15 @@ export const markets = [
 export const marketStatus = { home: T('Home market', 'السوق الأم'), next: T('Next', 'التالي'), planned: T('Planned', 'مخطط') };
 
 export const products = [
-  { id: 'tyre-pulse', name: 'Tyre Pulse', k: T('Fleet and tyre management', 'إدارة الأسطول والإطارات'), p: T('Tyre stock, fitment history, cost per kilometre and failure patterns, by vehicle and by site.', 'مخزون الإطارات وسجل التركيب وتكلفة الكيلومتر وأنماط الأعطال، لكل مركبة وموقع.'), who: T('For fleets, ready-mix producers and workshops', 'للأساطيل ومصانع الخرسانة الجاهزة والورش') },
+  { id: 'tyre-pulse', name: 'Tyre Pulse', k: T('Fleet and tyre management', 'إدارة الأسطول والإطارات'), p: T('Tyre stock, fitment history, cost per kilometre and failure patterns, by vehicle and by site.', 'مخزون الإطارات وسجل التركيب وتكلفة الكيلومتر وأنماط الأعطال، لكل مركبة وموقع.'), who: T('For fleets, ready mix producers and workshops', 'للأساطيل ومصانع الخرسانة الجاهزة والورش') },
   { id: 'easyvoicequote', name: 'EasyVoiceQuote', k: T('Quotations', 'عروض الأسعار'), p: T('Describe the job out loud and get a structured quotation to check and send.', 'صف العمل بصوتك واحصل على عرض سعر منظّم لمراجعته وإرساله.'), who: T('For contractors and service teams', 'للمقاولين وفرق الخدمة') },
   { id: 'loadpulse', name: 'LoadPulse', k: T('Transport marketplace', 'سوق النقل'), p: T('Matches verified transporters with loads. In preparation, with a pilot planned.', 'يربط الناقلين الموثّقين بالحمولات. قيد الإعداد مع مرحلة تجريبية مخططة.'), who: T('For shippers and transporters', 'للشاحنين والناقلين') },
-  { id: 'anum360-os', name: 'ANUM360 OS', k: T('Business management', 'إدارة الأعمال'), p: T('Sales, stock, customers and daily operations in one system.', 'المبيعات والمخزون والعملاء والعمليات اليومية في نظام واحد.'), who: T('For small and mid-sized businesses', 'للشركات الصغيرة والمتوسطة') },
+  { id: 'anum360-os', name: 'ANUM360 OS', k: T('Business management', 'إدارة الأعمال'), p: T('Sales, stock, customers and daily operations in one system.', 'المبيعات والمخزون والعملاء والعمليات اليومية في نظام واحد.'), who: T('For small and mid sized businesses', 'للشركات الصغيرة والمتوسطة') },
 ];
 
 export const industries = [
-{ t: T('Ready-mix concrete', 'الخرسانة الجاهزة'), p: T('Mixer gearboxes, drum rollers, pump pipes and seals, batching plant sensors, and tyre control across the fleet.', 'جيربوكسات الخلاطات ورولات الدرم ومواسير المضخات وجلبها وحساسات محطات الخلط، ومتابعة إطارات الأسطول.'), s: ['heavy-machinery-spare-parts', 'software-licensing-saas'] },
-  { t: T('Transport and logistics', 'النقل والخدمات اللوجستية'), p: T('Truck and trailer parts, tracking and tyre-pressure hardware, and fleet software.', 'قطع الشاحنات والمقطورات وأجهزة التتبع وضغط الإطارات وبرمجيات الأسطول.'), s: ['automotive-spare-parts', 'gps-tpms-iot'] },
+{ t: T('Ready mix concrete', 'الخرسانة الجاهزة'), p: T('Mixer gearboxes, drum rollers, pump pipes and seals, batching plant sensors, and tyre control across the fleet.', 'جيربوكسات الخلاطات ورولات الدرم ومواسير المضخات وجلبها وحساسات محطات الخلط، ومتابعة إطارات الأسطول.'), s: ['heavy-machinery-spare-parts', 'software-licensing-saas'] },
+  { t: T('Transport and logistics', 'النقل والخدمات اللوجستية'), p: T('Truck and trailer parts, tracking and tyre pressure hardware, and fleet software.', 'قطع الشاحنات والمقطورات وأجهزة التتبع وضغط الإطارات وبرمجيات الأسطول.'), s: ['automotive-spare-parts', 'gps-tpms-iot'] },
   { t: T('Construction, rental and mining', 'المقاولات والتأجير والتعدين'), p: T('Hydraulic, undercarriage and service parts for earthmoving and lifting equipment.', 'قطع الهيدروليك والجنزير والصيانة لمعدات الحفر والرفع.'), s: ['heavy-machinery-spare-parts'] },
   { t: T('Oil, gas and manufacturing', 'النفط والغاز والتصنيع'), p: T('Industrial procurement, plus ERP and maintenance systems.', 'المشتريات الصناعية وأنظمة ERP والصيانة.'), s: ['software-development', 'commercial-brokerage'] },
   { t: T('Workshops', 'الورش'), p: T('Parts supply against job cards, and software to run the workshop.', 'توريد القطع حسب أوامر العمل وبرمجيات لإدارة الورشة.'), s: ['automotive-spare-parts', 'software-development'] },
@@ -82,7 +82,7 @@ export const industries = [
 
 export const about = {
   h: T('Built to be useful to people who run machines.', 'أُسست لتخدم من يشغّلون المعدات.'),
-  p: T('OMNEX Gulf Solutions is a founder-run company being established in Ajman Free Zone. It joins two things that usually sit in different companies: sourcing the part, and building the software that tells you which part you will need.', 'أومنيكس الخليج للحلول شركة يديرها مؤسسوها ويجري تأسيسها في المنطقة الحرة بعجمان. تجمع بين أمرين يوجدان عادة في شركتين مختلفتين: توريد القطعة، وبناء البرنامج الذي يخبرك أي قطعة ستحتاج.'),
+  p: T('OMNEX Gulf Solutions is a founder run company being established in Ajman Free Zone. It joins two things that usually sit in different companies: sourcing the part, and building the software that tells you which part you will need.', 'أومنيكس الخليج للحلول شركة يديرها مؤسسوها ويجري تأسيسها في المنطقة الحرة بعجمان. تجمع بين أمرين يوجدان عادة في شركتين مختلفتين: توريد القطعة، وبناء البرنامج الذي يخبرك أي قطعة ستحتاج.'),
   blocks: [
     { t: T('Vision', 'الرؤية'), p: T('A Gulf company that fleets and industrial operators rely on for the part, the data and the software behind it.', 'شركة خليجية تعتمد عليها الأساطيل والمشغّلون الصناعيون في القطعة والبيانات والبرنامج.') },
     { t: T('Mission', 'الرسالة'), p: T('Source confirmed orders carefully, build software that earns its fee, and put every promise in writing.', 'نورّد الطلبات المؤكدة بعناية، ونبني برمجيات تستحق رسومها، ونكتب كل وعد نقطعه.') },

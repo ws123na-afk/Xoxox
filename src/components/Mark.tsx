@@ -15,7 +15,7 @@ export function Wordmark({ sub }: { sub?: boolean }) {
       <Mark />
       <span className="leading-none">
         <span className="block text-[19px] font-[680] tracking-[.13em]">OMNEX</span>
-        {sub && <span className="mt-1.5 block text-[10.5px] font-medium tracking-[.2em] text-soft">GULF SOLUTIONS</span>}
+        {sub && <span className="mt-2 block text-[10.5px] font-medium tracking-[.2em] text-soft">GULF SOLUTIONS</span>}
       </span>
     </span>
   );

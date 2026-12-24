@@ -1,4 +1,5 @@
 'use client';
+// The first hero animation. Kept for reference, no longer shown; MixerScene replaced it.
 import { useMemo, useRef, useEffect } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { RoundedBox } from '@react-three/drei';
@@ -22,32 +23,6 @@ const FOCUS: Pose[][] = [
   [{ p: V(0, 0, 0.9), q: Q(-0.95, 0.5, 0.1) }, { p: V(1.6, 1.3, -2.4), q: Q(0.3, 0.8, 1.9) }, { p: V(-1.5, -1.3, -2), q: Q(0.2, 1, -0.4) }],
   [{ p: V(-1.4, 1, -2.6), q: Q(1.2, -0.4, 0) }, { p: V(1.4, -1.4, -2.2), q: Q(0.4, 0.4, 0.3) }, { p: V(0, 0, 1.1), q: Q(0.55, -0.55, -0.7) }],
 ];
-
-const FRAG = `precision highp float; varying vec2 v; uniform float t, a, k, s; uniform vec2 m;
-float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }
-void main(){
-  vec2 p = vec2(v.x*a, v.y); vec2 c = vec2(m.x*a*.35 + .4*a*s*step(1.,a), m.y*.25 + (1.-step(1.,a))*.35);
-  float d = length((p-c)*vec2(.62,1.)); float core = exp(-d*d*1.9);
-  float beam = exp(-pow((p.x*.42*s + p.y - .22*sin(t*.12) - m.y*.12)*2.3, 2.)) * smoothstep(1.7*a, -.1, abs(p.x-.3*a*s));
-  float g = core*.62 + beam*.16; g += (h(gl_FragCoord.xy)-.5)*.018;
-  gl_FragColor = vec4(mix(vec3(.05,.15,.36), vec3(.6,.66,.74), k), clamp(g*mix(.6,.3,k), 0., 1.));
-}`;
-
-/** Full-screen GLSL light field behind the symbol. Leans towards the cursor. */
-function LightField({ light, rtl }: { light: boolean; rtl: boolean }) {
-  const ref = useRef<THREE.ShaderMaterial>(null);
-  const uniforms = useMemo(() => ({ t: { value: 0 }, m: { value: new THREE.Vector2() }, a: { value: 1 }, k: { value: 0 }, s: { value: 1 } }), []);
-  useFrame((st) => {
-    const u = ref.current?.uniforms; if (!u) return;
-    u.t.value = st.clock.elapsedTime; u.a.value = st.size.width / st.size.height; u.k.value = light ? 1 : 0; u.s.value = rtl ? -1 : 1; u.m.value.lerp(st.pointer, 0.04);
-  });
-  return (
-    <mesh renderOrder={-1} frustumCulled={false}>
-      <planeGeometry args={[2, 2]} />
-      <shaderMaterial ref={ref} uniforms={uniforms} depthTest={false} depthWrite={false} transparent vertexShader="varying vec2 v; void main(){ v = uv*2.-1.; gl_Position = vec4(position.xy, 0., 1.); }" fragmentShader={FRAG} />
-    </mesh>
-  );
-}
 
 function Symbol({ progress, onReady, rtl }: { progress: Progress; onReady?: () => void; rtl: boolean }) {
   const parts = useRef<(THREE.Group | null)[]>([]); const root = useRef<THREE.Group>(null); const lamp = useRef<THREE.PointLight>(null);
@@ -100,10 +75,9 @@ function Symbol({ progress, onReady, rtl }: { progress: Progress; onReady?: () =
   );
 }
 
-export default function LogoScene({ progress, active, light, rtl, onReady }: { progress: Progress; active: boolean; light: boolean; rtl: boolean; onReady?: () => void }) {
+export default function LogoScene({ progress, active, rtl, onReady }: { progress: Progress; active: boolean; rtl: boolean; onReady?: () => void }) {
   return (
     <Canvas aria-hidden dpr={[1, 1.75]} frameloop={active ? 'always' : 'never'} camera={{ position: [0, 0, 6], fov: 34 }} gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }} style={{ pointerEvents: 'none' }} eventSource={document.documentElement} eventPrefix="client">
-      <LightField light={light} rtl={rtl} />
       <Studio />
       <Symbol progress={progress} onReady={onReady} rtl={rtl} />
     </Canvas>

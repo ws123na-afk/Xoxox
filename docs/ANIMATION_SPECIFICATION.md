@@ -1,9 +1,8 @@
 # Animation specification
 | Moment | Built with | Behaviour |
 |---|---|---|
-| Opening | React Three Fiber | Three metal elements fly in and lock into the symbol in 2.6 s. Headline is readable from the first paint |
-| Scroll story | GSAP ScrollTrigger | Symbol separates; one element fronts Technology, Mobility, Industrial; it reassembles |
-| Light | GLSL, point light | Highlight on the metal follows the cursor |
+| Mixer drives in | React Three Fiber | Procedural 8x4 mixer, wheels and drum turning. Replaced the logo animation |
+| Scroll story | GSAP ScrollTrigger | Technology: tyres light up with their positions. Mobility: wheels and cab slide out. Industrial: drum and chute lift off. Then it is whole again |
 | Metal | Procedural brushed texture, softbox environment | No image downloads |
 | Explorer | R3F | The assembly comes apart once when it reaches the screen; slider and numbered parts list control it |
 | Machine drawings | SVG | Lines draw once; hotspots select a category |

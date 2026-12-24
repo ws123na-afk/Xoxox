@@ -1,8 +1,6 @@
 import '@fontsource-variable/geist/index.css';
-import '@fontsource/barlow/400.css';
-import '@fontsource/barlow/500.css';
-import '@fontsource/barlow/600.css';
-import '@fontsource/barlow-semi-condensed/600.css'; import '@fontsource/ibm-plex-sans-arabic/arabic-400.css'; import '@fontsource/ibm-plex-sans-arabic/arabic-500.css'; import '@fontsource/ibm-plex-sans-arabic/arabic-600.css';
+import '@fontsource-variable/manrope/index.css';
+import '@fontsource/ibm-plex-sans-arabic/arabic-400.css'; import '@fontsource/ibm-plex-sans-arabic/arabic-500.css'; import '@fontsource/ibm-plex-sans-arabic/arabic-600.css';
 import { useLayoutEffect } from 'react'; import { createRoot } from 'react-dom/client';
 import * as V from '../src/views'; import { Header } from '../src/components/Header'; import { Footer } from '../src/components/Footer'; import { SmoothScroll } from '../src/components/Motion';
 import { usePathname, useSearchParams } from './shims/nav'; import { divisionById, serviceBySlug } from '../src/content/services'; import { legal } from '../src/content/legal'; import type { Locale } from '../src/lib/i18n';

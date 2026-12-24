@@ -1,22 +1,25 @@
 # Design system
-The site should read like a parts book, not a landing page. Tokens live in `src/app/globals.css`. Never hard-code a colour in a component (exceptions: the data plate, tyres and 3D callouts, which keep one look in both themes).
-| Token | Platinum (default) | Dark switch and `.night` bands |
-|---|---|---|
-| bg | #F4F6F9 | #0A111E |
-| surface | #FFFFFF | #101D30 |
-| ink | #0A1322 | #F4F6F9 |
-| metal | #5B6A80 | #C4CDD8 |
-| accent | #247BFF | #247BFF |
-| accent-fill (buttons, white text) | #1668EC | #1668EC |
+Built to the landing-page-design skill in `.claude/skills` (owner's decision, 24 December 2026). Tokens live in `src/app/globals.css`.
+| Token | Light (default) | Dark switch | `.night` panels |
+|---|---|---|---|
+| bg | #FFFFFF | #000000 | #181818 |
+| surface (cards) | #F5F5F5 | #181818 | #272727 |
+| ink | #000000 | #FFFFFF | #FFFFFF |
+| accent-fill (buttons) | #1668EC | #1668EC | #1668EC |
 
-- **Type:** Barlow for text, Barlow Semi Condensed 600 for headings: a family drawn from vehicle plates and road signs. IBM Plex Sans Arabic for Arabic. Geist only in the logo lockup. Classes `mega` (hero and page titles), `big`, `mid`.
-- **Layout:** rules and tables, not cards. A 2px ink rule opens a list, hairlines divide it. `.tbl` becomes stacked rows on phones.
-- **Blue means** action or the selected item. Nothing else is blue except the logo. Status uses good, warn and bad, always with a word.
-- **Numbers:** a number on screen must point at something: a callout, a step, a tyre.
-- **Copy:** cover the logo and read it. If a competitor could use the sentence, rewrite it.
-- **Not used:** glass blur, glow, gradients, box grids, floating header, pills for plain text, icon chips, slogans as headlines.
-- **Symbol:** `components/Mark.tsx`. Bars pass over the ring on the left and under it on the right. Same weave in 3D.
-- **Figures.tsx:** the first set of line icons. Kept, no longer shown.
+- **Type:** Manrope only. IBM Plex Sans Arabic for Arabic, because Manrope has no Arabic letters. Geist only inside the logo. Steps: 12, 14, 16, 18, 20, 24, 30, 36, 48, 60 px.
+- **Page titles:** black to grey gradient on the text (`grad`). Backgrounds are always flat.
+- **Spacing:** 2, 4, 8, 12, 16, 24, 32, 40, 48, 64, 80, 96 px.
+- **Shape:** cards 16 or 24 px, buttons and fields 12 px, inner items 8 px. No borders on one side of a card.
+- **Icons:** Phosphor.
+- **Motion:** `cubic-bezier(.22, 1, .36, 1)`. Sections rise once, tagline words light up in order, menu links arrive one by one.
+- **Menu:** floating, blurred, sized to its content. Full height panel on phones.
+- **One primary action:** Get a quotation. The number box in the hero and at the end opens the quotation form with the number filled in.
+- **Home order:** hero, parts explorer, problem, benefits, tagline, how it works, mixer story, divisions, tyre board, promises, map, FAQ, final call.
 
-## References studied
-Mobbin: Humble, T1 Energy, Atlas, Sigma, Sunday, In Common With, Klarna categories, Square search, Asana, Motion and Wrike lists. Baymard research on machinery and component sites: filters above the table, same attributes for every item, list layout on phones.
+## Where the skill is not followed, and why
+- Arabic keeps taller lines and its own font.
+- Buttons stay at least 44 px high for thumbs.
+- Part numbers and product codes keep their hyphens.
+- Proof is our own rules. There are no customers, logos or numbers to show yet, and none are invented.
+- Machine drawings draw their lines in, which is not a move or a fade.

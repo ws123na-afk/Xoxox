@@ -16,8 +16,8 @@ export function GulfMap({ locale }: { locale: Locale }) {
         <circle cx={c.ae.c[0]} cy={c.ae.c[1]} r="7" fill="#fff" />
       </svg>
       <ul className="border-t border-line">{markets.map((m) => <li key={m.id} className="border-b border-line"><button type="button" aria-expanded={m.id === on} onClick={() => setOn(m.id)} className="w-full py-4 text-start">
-        <span className="flex items-baseline justify-between gap-4"><span className="text-[20px] font-medium tracking-tight">{tr(m.name, locale)}</span><span className={`text-[14.5px] ${m.status === 'home' ? 'text-accent-text' : 'text-soft'}`}>{tr(marketStatus[m.status], locale)}</span></span>
-        {m.id === on && <span className="mt-1.5 block text-[15.5px] text-soft">{tr(m.note, locale)}</span>}</button></li>)}</ul>
+        <span className="flex items-baseline justify-between gap-4"><span className="text-xl font-medium tracking-tight">{tr(m.name, locale)}</span><span className={`text-sm ${m.status === 'home' ? 'text-accent-text' : 'text-soft'}`}>{tr(marketStatus[m.status], locale)}</span></span>
+        {m.id === on && <span className="mt-2 block text-sm text-soft">{tr(m.note, locale)}</span>}</button></li>)}</ul>
     </div>
   );
 }

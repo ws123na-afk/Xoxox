@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
-import { Html, OrbitControls } from '@react-three/drei';
+import { OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import type { Assembly, Comp } from '@/content/parts';
 import { Studio } from './Studio';
@@ -25,6 +25,16 @@ function lathe(pts: [number, number][]) {
   return g;
 }
 
+/** Numbered pointer drawn into the scene. HTML overlays broke page changes, because the 3D library removed them from the wrong parent. */
+function Callout({ no, sel, y }: { no: number; sel: boolean; y: number }) {
+  const map = useMemo(() => {
+    const c = document.createElement('canvas'); c.width = 96; c.height = 240; const x = c.getContext('2d')!; const stem = no % 2 ? 130 : 50; const top = 240 - stem;
+    x.fillStyle = sel ? '#85b5ff' : '#8a8a8a'; x.fillRect(46, top, 4, stem); if (sel) { x.fillStyle = '#1668ec'; x.beginPath(); x.roundRect(10, top - 78, 76, 76, 16); x.fill(); }
+    x.fillStyle = sel ? '#fff' : '#d0d0d0'; x.font = "600 50px 'Manrope Variable', sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(String(no), 48, top - 38); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  }, [no, sel]);
+  useEffect(() => () => map.dispose(), [map]);
+  return <sprite position={[0, y, 0]} center={[0.5, 0] as unknown as THREE.Vector2} scale={[0.36, 0.9, 1]} renderOrder={10} raycast={() => null}><spriteMaterial map={map} transparent depthTest={false} toneMapped={false} /></sprite>;
+}
 const reach = (c: Comp) => Math.max(...c.s.map((s) => (s.k === 'lathe' ? Math.max(...s.pts.map((p) => p[0])) : s.k === 'ringOf' ? s.r + s.rad : s.w * 1.2)));
 function Part({ c, no, open, sel, onPick }: { c: Comp; no: number; open: { current: number }; sel: boolean; onPick: (id: string) => void }) {
   const ref = useRef<THREE.Group>(null);
@@ -34,7 +44,7 @@ function Part({ c, no, open, sel, onPick }: { c: Comp; no: number; open: { curre
   const mat = <meshStandardMaterial {...TONE[c.tone]} side={THREE.DoubleSide} emissive="#247bff" emissiveIntensity={sel ? 0.4 : 0} />;
   return (
     <group ref={ref} onClick={(e) => { if (e.delta < 6) { e.stopPropagation(); onPick(c.id); } }} onPointerOver={(e) => { e.stopPropagation(); document.body.style.cursor = 'pointer'; }} onPointerOut={() => { document.body.style.cursor = ''; }}>
-      <Html position={[0, reach(c), 0]} zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}><span className={`absolute bottom-0 flex -translate-x-1/2 flex-col items-center font-sans text-[15px] font-semibold leading-none tabular-nums ${sel ? 'text-white' : 'text-[#aab6c8]'}`}><span className={`grid h-6 min-w-6 place-items-center px-1 ${sel ? 'bg-[#1668ec]' : ''}`}>{no}</span><span className={`w-px ${no % 2 ? 'h-9' : 'h-4'} ${sel ? 'bg-[#7fb2ff]' : 'bg-[#62758f]'}`} /></span></Html>
+      <Callout no={no} sel={sel} y={reach(c)} />
       {c.s.map((s, i) => {
         if (s.k === 'lathe') return <mesh key={i} geometry={geos[i]!}>{mat}</mesh>;
         if (s.k === 'ringOf') return <group key={i}>{Array.from({ length: s.n }, (_, j) => { const a = (j / s.n) * Math.PI * 2; return <mesh key={j} position={[0, Math.cos(a) * s.r, Math.sin(a) * s.r]} rotation-z={Math.PI / 2}><cylinderGeometry args={[s.rad, s.rad, s.len, 14]} />{mat}</mesh>; })}</group>;

@@ -1,8 +1,5 @@
 import '@fontsource-variable/geist/index.css';
-import '@fontsource/barlow/400.css';
-import '@fontsource/barlow/500.css';
-import '@fontsource/barlow/600.css';
-import '@fontsource/barlow-semi-condensed/600.css';
+import '@fontsource-variable/manrope/index.css';
 import '@fontsource/ibm-plex-sans-arabic/arabic-400.css';
 import '@fontsource/ibm-plex-sans-arabic/arabic-500.css';
 import '@fontsource/ibm-plex-sans-arabic/arabic-600.css';
@@ -18,7 +15,7 @@ import { SmoothScroll } from '@/components/Motion';
 export const dynamicParams = false;
 export const generateStaticParams = () => locales.map((locale) => ({ locale }));
 export const metadata: Metadata = { metadataBase: new URL(company.url) };
-export const viewport: Viewport = { themeColor: '#f4f6f9' };
+export const viewport: Viewport = { themeColor: '#ffffff' };
 
 export default async function Layout({ children, params }: { children: React.ReactNode; params: Promise<{ locale: string }> }) {
   const { locale } = await params; if (!isLocale(locale)) notFound();
