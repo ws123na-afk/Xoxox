@@ -8,7 +8,7 @@ const Mark = ({ left, right }: { left: string; right: string }) => <svg aria-hid
 export function Coverage({ locale }: { locale: Locale }) {
   return <><h2 className="big mb-10 max-w-[18ch] md:mb-14">{tr(h, locale)}</h2>
     <ul className="cover">{areas.map((a) => <li key={a.id} data-id={a.id} data-pic={a.photo ? '' : undefined}>
-      {a.photo ? <i aria-hidden style={{ backgroundImage: `url(/${a.photo}.webp)` }} /> : a.id === 'systems' ? <Mark left="#fff" right="#0b192f" /> : <Mark left="#00b8a9" right="#0077ff" />}
+      {a.photo ? <i aria-hidden style={{ backgroundImage: `url(/${a.photo}.webp)` }} /> : a.id === 'systems' ? <Mark left="#00b8a9" right="#fff" /> : <Mark left="#fff" right="#0b192f" />}
       <h3>{tr(a.t, locale)}</h3><p>{tr(a.p, locale)}</p>
       <ul>{inArea(a.id).filter((s) => s.open).map((s) => <li key={s.slug}><Link href={`/${locale}/services/${s.slug}`}>{tr(s.t, locale)}</Link></li>)}</ul></li>)}</ul></>;
 }

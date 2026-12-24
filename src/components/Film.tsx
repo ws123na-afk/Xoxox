@@ -43,12 +43,12 @@ export function Film({ locale: l }: { locale: Locale }) {
     const el = root.current; if (!live || !el) return; gsap.registerPlugin(ScrollTrigger);
     const shots = [...el.querySelectorAll<HTMLElement>('.film-shot')], words = [...el.querySelectorAll<HTMLElement>('.film-words')], core = el.querySelector<HTMLElement>('.film-core')!; const o = { v: 0, gap: 1 };
     const draw = () => {
-      const v = o.v; setAt(Math.round(Math.max(v - 0.2, 0))); setTone(v > 3.75 ? 'blue' : v > (innerWidth > 900 ? 0.48 : 0.545) ? 'dark' : 'light');
-      el.style.setProperty('--join', String(ease((v - 3.5) / 0.45)));
+      const v = o.v; setAt(Math.round(Math.max(v - 0.2, 0))); setTone(v > 3.75 ? 'blue' : v > 0.38 ? 'dark' : 'light');
+      el.style.setProperty('--wash', String(ease((v - 0.28) / 0.14))); el.style.setProperty('--join', String(ease((v - 3.5) / 0.45)));
       shots.forEach((n, i) => {
         const t = ease((v - i - (i ? 0.4 : 0.12)) / (i ? 0.6 : 0.55)); n.style.visibility = (t > 0 || i === 0) && ease((v - i - 1.4) / 0.6) < 1 ? 'visible' : 'hidden';
         if (i === 0) {
-          const w = el.clientWidth, h = innerHeight, x = arrows(w, h, t, o.gap * w * 0.16, rtl), c = x.k * 9.5 * (1 - o.gap) * Math.max(1 - t * 4, 0); n.style.clipPath = t === 1 ? 'none' : x.clip; n.style.setProperty('--shade', String(ease((v - 0.45) / 0.4)));
+          const w = el.clientWidth, h = innerHeight, x = arrows(w, h, t, o.gap * w * 0.16, rtl), c = x.k * 9.5 * (1 - o.gap) * Math.max(1 - t * 4, 0); n.style.clipPath = t === 1 ? 'none' : x.clip; n.style.setProperty('--shade', String(ease((v - 0.28) / 0.24)));
           n.style.opacity = String(Math.min((1 - o.gap) * 3, 1)); core.style.cssText = `width:${c}px;height:${c}px;transform:translate(${x.cx - c / 2}px,${x.cy - c / 2}px) rotate(45deg)`;
         } else { const e = 125 - t * 125, m = (x: number) => `${rtl ? 100 - x : x}%`; n.style.clipPath = t === 1 ? 'none' : `polygon(${m(e)} 0,${m(125)} 0,${m(125)} 100%,${m(e)} 100%,${m(e - 25)} 50%)`; }
         const pic = n.querySelector<HTMLElement>('.film-pic'); if (pic) pic.style.scale = String(1.12 - 0.12 * ease((v - i - 0.1) / 1.3));
@@ -60,7 +60,7 @@ export function Film({ locale: l }: { locale: Locale }) {
     let last = 0; const focus = (e: FocusEvent) => { const n = e.target as Element, i = words.findIndex((x) => x.contains(n)); if (i < 0 || !n.matches(':focus-visible')) return;
       const top = el.getBoundingClientRect().top + scrollY, span = el.offsetHeight - innerHeight; if (i !== last || Math.abs(((scrollY - top) / span) * 4 - i) > 0.25) scrollTo({ top: top + (span * i) / 4 }); last = i; };
     el.addEventListener('focusin', focus);
-    return () => { removeEventListener('resize', draw); el.removeEventListener('focusin', focus); setTone('light'); setAt(0); el.style.removeProperty('--join'); core.style.cssText = ''; el.querySelectorAll<HTMLElement>('.film-pic').forEach((n) => n.style.removeProperty('scale')); enter.kill(); tw.scrollTrigger?.kill(); tw.kill(); [...shots, ...words].forEach((n) => ['visibility', 'clip-path', 'opacity', 'translate', 'pointer-events', '--in', '--shade'].forEach((k) => n.style.removeProperty(k))); };
+    return () => { removeEventListener('resize', draw); el.removeEventListener('focusin', focus); setTone('light'); setAt(0); el.style.removeProperty('--join'); el.style.removeProperty('--wash'); core.style.cssText = ''; el.querySelectorAll<HTMLElement>('.film-pic').forEach((n) => n.style.removeProperty('scale')); enter.kill(); tw.scrollTrigger?.kill(); tw.kill(); [...shots, ...words].forEach((n) => ['visibility', 'clip-path', 'opacity', 'translate', 'pointer-events', '--in', '--shade'].forEach((k) => n.style.removeProperty(k))); };
   }, [live, rtl]);
   const go = (i: number) => { const el = root.current; if (!el) return; const top = el.getBoundingClientRect().top + scrollY; scrollTo({ top: top + ((el.offsetHeight - innerHeight) * i) / 4 }); };
   return <section ref={root} className="film" data-live={live || undefined} aria-label="OMNEX">

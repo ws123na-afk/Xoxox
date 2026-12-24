@@ -1,5 +1,9 @@
 # Implementation tracker
-Last updated 24 December 2026.
+Last updated 25 December 2026.
+- Colour and motion pass. Dashboard: brand colours and type (`src/app/(internal)/office.css`), deep blue sidebar with setup progress, blue lead panel on the overview and readiness pages, new sign-in screen. The two halves of the logo move closer as setup items are confirmed and meet at 100%. Each area shows one block per item. The roadmap opens as a timeline with a filter by person, and pointing at an item marks what it waits for; the earlier table is still there under "Table".
+- Website: near black sections are now deep blue, photographs sit in the same blue, the four coverage panels each have their own brand colour and open along an arrow edge while scrolling. Teal is now also used for the suppliers panel.
+- Fixed in existing code: the header turned invisible over white while leaving an inner page opening, calendar shading was the wrong way round, the profit table was cut on phones, the status buttons sat below everything else on a record, plan bars that run past day 30 now say so.
+- Changed in existing dashboard code: filters stay on one line on phones, staff no longer see votes and approvals they cannot act on, the current filter is announced to screen readers.
 - "Convergence" redesign: the owners' logo (board B) with the B icon, in navy #0B192F, blue #0077FF and teal #00B8A9. Home opens with a scroll film: the logo's two arrows are windows onto a product photograph and widen until it fills the screen, then three more chapters. Sora headings, light pages by default, photographs on the pages about goods, page changes that part like the logo.
 - Removed at the owners' request: the 3D mixer story, parts explorer, tyre board, machine drawings with hotspots, 3D logo, and their unused text. Three.js and its React packages are gone, so pages load less code. All are recoverable from git before this change.
 - Changed in existing code: header is clear over the film, arrows and icons dropped where they only decorated, menu trail and request form headings labelled correctly for screen readers, tagline words readable before they light up.

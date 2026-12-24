@@ -40,7 +40,7 @@ export function PartFinder({ locale }: { locale: Locale }) {
       </div>
       <h2 className="big">{t(L.build)}</h2>
       <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2 lg:flex lg:items-end">
-        <div role="group" aria-label={t(L.type)} className="flex rounded-xl bg-surface p-1 sm:col-span-2">{(['truck', 'machine'] as const).map((g) => <button key={g} type="button" aria-pressed={!f && g === group} onClick={() => { setGroup(g); setMake(''); setFind(''); }} className={`min-h-11 flex-1 rounded px-4 py-1 text-base leading-tight lg:whitespace-nowrap ${!f && g === group ? 'bg-ink font-semibold text-bg' : 'text-soft hover:text-ink'}`}>{t(L[g])}</button>)}</div>
+        <div role="group" aria-label={t(L.type)} className="flex rounded-xl bg-surface p-1 sm:col-span-2">{(['truck', 'machine'] as const).map((g) => <button key={g} type="button" aria-pressed={!f && g === group} onClick={() => { setGroup(g); setMake(''); setFind(''); }} className={`min-h-11 flex-1 rounded px-4 py-1 text-base leading-tight lg:whitespace-nowrap ${!f && g === group ? 'bg-accent-fill font-semibold text-white' : 'text-soft hover:text-ink'}`}>{t(L[g])}</button>)}</div>
         <label className="field lg:min-w-48"><span className="sr-only">{t(L.make)}</span><select id="finder-make" value={make} onChange={(e) => setMake(e.target.value)}><option value="">{t(L.all)}</option>{makes[group].map((m) => <option key={m}>{m}</option>)}</select></label>
         <label className="field lg:flex-1"><span className="sr-only">{t(L.find)}</span><input id="finder-filter" type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder={t(L.find)} /></label>
       </div>

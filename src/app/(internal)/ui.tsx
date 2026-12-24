@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useActionState, useState, type ReactNode } from 'react';
+import { useActionState, useState, type CSSProperties, type ReactNode } from 'react';
 import type { State } from './actions';
 import type { Field } from '@/lib/resources';
 import { label } from '@/lib/resources';
@@ -37,6 +37,8 @@ export function StatusButtons({ action, options }: { action: Act; options: { v: 
 export function Nav({ groups, badge }: { groups: { g: string; items: { h: string; l: string }[] }[]; badge: Record<string, number> }) {
   const p = usePathname(); const [open, setOpen] = useState(false); const on = (h: string) => (h === '/dashboard' ? p === h : p === h || p.startsWith(`${h}/`));
   return <><button type="button" aria-expanded={open} aria-controls="dash-nav" onClick={() => setOpen(!open)} className="btn btn-sec !min-h-11 !px-4 lg:!hidden">{open ? 'Close menu' : 'Menu'}</button>
-    <nav id="dash-nav" aria-label="Dashboard" className={`${open ? 'block' : 'hidden'} w-full pb-6 lg:block`}>{groups.map((x) => <div key={x.g} className="mt-6"><p className="mb-1 px-3 text-[14px] text-soft">{x.g}</p><ul className="grid grid-cols-2 lg:grid-cols-1">{x.items.map((i) => <li key={i.h}><Link href={i.h} onClick={() => setOpen(false)} aria-current={on(i.h) ? 'page' : undefined} className={`flex min-h-10 items-center justify-between rounded-[3px] px-3 text-[15.5px] ${on(i.h) ? 'bg-raised font-medium' : 'text-soft hover:text-ink'}`}>{i.l}{!!badge[i.h] && <span className="rounded-full bg-accent-fill px-2 text-[13px] tabular-nums text-white">{badge[i.h]}</span>}</Link></li>)}</ul></div>)}</nav></>;
+    <nav id="dash-nav" aria-label="Dashboard" className={`${open ? 'block' : 'hidden'} w-full pb-6 lg:block`}>{groups.map((x) => <div key={x.g} className="mt-6"><p className="mb-1 px-3 text-[14px] text-soft">{x.g}</p><ul className="grid grid-cols-2 lg:grid-cols-1">{x.items.map((i) => <li key={i.h}><Link href={i.h} onClick={() => setOpen(false)} aria-current={on(i.h) ? 'page' : undefined} className="side-link">{i.l}{!!badge[i.h] && <b>{badge[i.h]}</b>}</Link></li>)}</ul></div>)}</nav></>;
 }
+/** The halves of the logo, closer together as `pct` rises. At 100 they meet. */
+export const Join = ({ pct, reach = 34, className = '' }: { pct: number; reach?: number; className?: string }) => <svg aria-hidden viewBox="4 6 112 108" fill="none" strokeWidth="20" className={`join ${className}`} style={{ '--gap': 1 - pct / 100, '--reach': `${reach}px` } as CSSProperties}><polyline className="join-l" points="4,18 36,60 4,102" stroke="var(--logo-start)" /><polyline className="join-r" points="116,18 84,60 116,102" stroke="var(--logo-end)" /><polygon className="join-c" points="60,52 68,60 60,68 52,60" fill="var(--logo-core)" /></svg>;
 export const PrintButton = () => <button type="button" className="btn btn-sec print:hidden" onClick={() => window.print()}>Print or save as PDF</button>;

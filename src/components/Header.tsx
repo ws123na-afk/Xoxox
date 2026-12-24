@@ -33,7 +33,8 @@ export function Header({ locale }: { locale: Locale }) {
   useEffect(() => { setOpen(false); setMega(false); }, [path]);
   useEffect(() => { // clear while it sits on the opening of a page; the film reports its own tone
     const film = document.querySelector('.film, main > header.night'); setTone(film?.matches('.film') ? 'light' : film?.matches('.hero-photo') ? 'dark' : 'edge'); if (!film) { setOver(false); return; } const paint = (e: Event) => setTone((e as CustomEvent<string>).detail); addEventListener('omnex:film', paint);
-    const io = new IntersectionObserver(([e]) => setOver(e.isIntersecting), { rootMargin: '0px 0px -95% 0px' }); io.observe(film); return () => { io.disconnect(); removeEventListener('omnex:film', paint); };
+    // solid again as soon as words start to pass under it: when the film lets go, or on the first scroll elsewhere
+    const look = () => setOver(film.matches('.film[data-live]') ? film.getBoundingClientRect().bottom > innerHeight - 8 : scrollY < 24); look(); addEventListener('scroll', look, { passive: true }); addEventListener('resize', look); return () => { removeEventListener('scroll', look); removeEventListener('resize', look); removeEventListener('omnex:film', paint); };
   }, [path]);
   useEffect(() => { // closes on Escape, on a press outside, and when focus moves on
     if (!mega) return; const k = (e: KeyboardEvent) => { if (e.key === 'Escape') { setMega(false); trig.current?.focus(); } }; const out = (e: Event) => { if (!bar.current?.contains(e.target as Node)) setMega(false); };

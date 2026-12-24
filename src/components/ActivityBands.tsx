@@ -9,7 +9,7 @@ export function ActivityRow({ locale, s }: { locale: Locale; s: Service }) {
   return <li className="border-b border-line last:border-0"><Link href={`/${locale}/services/${s.slug}`} className={`act-row grid ${photos[s.slug] ? 'grid-cols-[104px_1fr] md:grid-cols-[240px_1fr_24px]' : 'grid-cols-[64px_1fr] md:grid-cols-[112px_1fr_24px]'} items-start gap-x-4 py-6 md:gap-x-8`}>
       {photos[s.slug] ? <span aria-hidden className="row-photo"><span style={{ backgroundImage: `url(/${photos[s.slug]}.webp)` }} /></span> : <FigureArt id={s.figure} className="fig-md w-full" />}
       <span><span className="act-name block text-xl font-semibold leading-snug tracking-tight md:text-2xl">{tr(s.t, locale)}</span><span className="mt-2 block max-w-[60ch] text-lg">{tr(s.lead, locale)}</span>
-        <span className="mt-2 hidden max-w-[64ch] text-soft md:block">{s.does.slice(0, 3).map((x) => <span key={x.en} className="block">{tr(x, locale)}</span>)}</span>{!s.open && <span className="mt-2 block text-sm font-medium text-warn">{tr(ui.later, locale)}</span>}</span>
+        <span className="mt-2 hidden max-w-[64ch] text-soft md:block">{s.does.slice(0, 3).map((x) => <span key={x.en} className="block">{tr(x, locale)}</span>)}</span>{!s.open && <span className="mt-2 block text-sm font-medium text-accent-text">{tr(ui.later, locale)}</span>}</span>
       <ArrowRight size={24} className="act-arrow mt-1 hidden text-accent-text rtl:-scale-x-100 md:block" aria-hidden />
     </Link></li>;
 }
