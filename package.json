@@ -14,6 +14,9 @@
     "typecheck": "tsc --noEmit",
     "test": "node --import tsx --test tests/*.test.ts",
     "map": "node scripts/build-map.mjs",
+    "cf:build": "opennextjs-cloudflare build",
+    "cf:preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "cf:deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
     "preview:build": "node scripts/build-preview.mjs"
   },
   "dependencies": {
@@ -40,6 +43,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@opennextjs/cloudflare": "^1.21.2",
     "@tailwindcss/cli": "^4.3.5",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^26.6.12",
@@ -52,6 +56,7 @@
     "topojson-client": "^3.1.0",
     "tsx": "^4.23.16",
     "typescript": "^5.9.3",
-    "world-atlas": "^2.0.2"
+    "world-atlas": "^2.0.2",
+    "wrangler": "^4.177.0"
   }
 }

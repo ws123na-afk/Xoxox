@@ -1,0 +1,12 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "omnex-gulf-solutions",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "omnex-gulf-solutions" }],
+  // Secrets (DATABASE_URL, SUPABASE_SECRET_KEY, IP_HASH_SALT, RESEND_API_KEY) are set with `wrangler secret put`, never here.
+  "vars": { "OMNEX_HOST": "cloudflare" },
+  "observability": { "enabled": true }
+}

@@ -31,11 +31,18 @@ async function local(): Promise<Driver> {
   return { tx: (actor, fn) => db.transaction(async (t) => { const q: Q = async (s, p) => (await t.query(s, p as unknown[])).rows as never; await enter(q, actor); return fn(q); }) as never };
 }
 
+/** Cloudflare Workers may not reuse a connection opened by another request, so each transaction there opens and closes its own. */
+const worker = process.env.OMNEX_HOST === 'cloudflare';
 /** Production: Supabase Postgres through the pooler. The role is switched per transaction, so RLS applies to every query. */
 async function remote(url: string): Promise<Driver> {
   const { default: postgres } = await import('postgres'); const keep = (v: string) => v;
-  const sql = postgres(url, { prepare: false, max: 5, idle_timeout: 20, ssl: 'require', types: { date: { to: 1082, from: [1082], serialize: keep, parse: keep }, ts: { to: 1184, from: [1184], serialize: keep, parse: (v: string) => new Date(v).toISOString() } } });
-  return { tx: (actor, fn) => sql.begin(async (t) => { const q: Q = async (s, p) => (await t.unsafe(s, (p ?? []) as never[])) as never; await enter(q, actor); return fn(q); }) as never };
+  const open = () => postgres(url, { prepare: false, max: worker ? 1 : 5, idle_timeout: 20, ssl: 'require', types: { date: { to: 1082, from: [1082], serialize: keep, parse: keep }, ts: { to: 1184, from: [1184], serialize: keep, parse: (v: string) => new Date(v).toISOString() } } });
+  const shared = worker ? null : open();
+  return { async tx(actor, fn) {
+    const sql = shared ?? open();
+    try { return await sql.begin(async (t) => { const q: Q = async (s, p) => (await t.unsafe(s, (p ?? []) as never[])) as never; await enter(q, actor); return fn(q); }) as never; }
+    finally { if (!shared) await sql.end({ timeout: 5 }).catch(() => {}); }
+  } };
 }
 
 const g = globalThis as unknown as { __omx?: Promise<Driver> };

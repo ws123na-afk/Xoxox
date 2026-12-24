@@ -10,6 +10,7 @@ Last updated 24 December 2026.
 - Request form: part details survive a change of topic, typed text survives a language switch (kept in the tab for that one load, files excluded), a number sent from the hero opens with the topics folded, and focus lands clear of the header.
 - Phone: steady hero height between tabs, menu opens below the header, parts explorer stays inside its panel at 360 px, whole blueprint visible, larger tap areas in the footer and on activity links. Tyre buttons remain narrower than 44 px on phones; the ones that need attention are also listed full size below the drawing.
 - Accessibility scan (axe, WCAG 2.0 to 2.2 AA rules) on 24 December: 11 pages in English and Arabic, desktop light and phone dark, 44 views, no violations.
+- Cloudflare Workers support, not deployed yet: on Workers each database transaction opens its own connection and the request limit reads Cloudflare's visitor address. Pages, catalogue search, form save and the request limit were tested in the local Workers runtime against Postgres.
 ## Done and tested
 - 9 main pages, 6 division pages, 14 activity and service pages, 3 legal drafts, all in English and Arabic
 - Quotation, supplier, distributor and contact forms, saved to the database with attachments
