@@ -14,7 +14,7 @@ export const ui = {
   menu: T('Menu', 'القائمة'), close: T('Close', 'إغلاق'),
   theme: T('Switch between dark and light', 'التبديل بين الداكن والفاتح'),
   skip: T('Skip to content', 'تخطَّ إلى المحتوى'),
-  divisions: T('Divisions', 'الأقسام'), services: T('Services', 'الخدمات'), parts: T('Spare parts', 'قطع الغيار'),
+  divisions: T('Divisions', 'الأقسام'), activities: T('Activities', 'الأنشطة'), unsure: T('Not sure? Describe what you need', 'غير متأكد؟ صف ما تحتاجه'), all: T('See all activities', 'عرض كل الأنشطة'), services: T('Services', 'الخدمات'), parts: T('Spare parts', 'قطع الغيار'),
   software: T('Software', 'البرمجيات'), industries: T('Industries', 'القطاعات'), about: T('About', 'عن الشركة'),
   partners: T('Partners', 'الشركاء'), contact: T('Contact', 'اتصل بنا'), quote: T('Get a quote', 'احصل على عرض سعر'),
   privacy: T('Privacy policy', 'سياسة الخصوصية'), terms: T('Terms and conditions', 'الشروط والأحكام'), warranty: T('Warranty and returns', 'الضمان والإرجاع'),
@@ -49,7 +49,7 @@ export const home = {
     { t: T('Inspected, then delivered', 'فحص ثم تسليم'), p: T('Parts are photographed and checked on arrival, then delivered with invoice and warranty.', 'تُصوَّر القطع وتُفحص عند الوصول ثم تُسلَّم مع الفاتورة والضمان.') },
   ],
   mapH: T('Where we work', 'أين نعمل'),
-  mapP: T('We start in the UAE. Every other market opens only when the local permissions and partners are in place.', 'نبدأ من الإمارات. ولا نفتح أي سوق آخر إلا بعد اكتمال التصاريح والشركاء المحليين.'),
+  mapP: T('We start in the UAE and take enquiries from any country. For each request we confirm what we can supply, and how, under our licence and your local rules. We open in a market only when permissions and partners are in place.', 'نبدأ من الإمارات ونستقبل الطلبات من أي دولة. ونؤكد لكل طلب ما يمكننا توريده وكيف، وفق رخصتنا والأنظمة المحلية لديك. ولا نفتح في أي سوق إلا بعد اكتمال التصاريح والشركاء.'),
   closeH: T('Send us the part number.', 'أرسل لنا رقم القطعة.'),
   closeP: T('Or the software idea, or the machine that is standing still.', 'أو فكرة البرنامج، أو المعدة المتوقفة.'),
 };
@@ -73,16 +73,16 @@ export const products = [
 
 export const industries = [
 { t: T('Ready mix concrete', 'الخرسانة الجاهزة'), p: T('Mixer gearboxes, drum rollers, pump pipes and seals, batching plant sensors, and tyre control across the fleet.', 'جيربوكسات الخلاطات ورولات الدرم ومواسير المضخات وجلبها وحساسات محطات الخلط، ومتابعة إطارات الأسطول.'), s: ['heavy-machinery-spare-parts', 'software-licensing-saas'] },
-  { t: T('Transport and logistics', 'النقل والخدمات اللوجستية'), p: T('Truck and trailer parts, tracking and tyre pressure hardware, and fleet software.', 'قطع الشاحنات والمقطورات وأجهزة التتبع وضغط الإطارات وبرمجيات الأسطول.'), s: ['automotive-spare-parts', 'gps-tpms-iot'] },
+  { t: T('Transport and logistics', 'النقل والخدمات اللوجستية'), p: T('Truck and trailer parts, electronic devices and fleet software.', 'قطع الشاحنات والمقطورات والأجهزة الإلكترونية وبرمجيات الأسطول.'), s: ['automotive-spare-parts', 'electronic-devices', 'software-licensing-saas'] },
   { t: T('Construction, rental and mining', 'المقاولات والتأجير والتعدين'), p: T('Hydraulic, undercarriage and service parts for earthmoving and lifting equipment.', 'قطع الهيدروليك والجنزير والصيانة لمعدات الحفر والرفع.'), s: ['heavy-machinery-spare-parts'] },
-  { t: T('Oil, gas and manufacturing', 'النفط والغاز والتصنيع'), p: T('Industrial procurement, plus ERP and maintenance systems.', 'المشتريات الصناعية وأنظمة ERP والصيانة.'), s: ['software-development', 'commercial-brokerage'] },
+  { t: T('Oil, gas and manufacturing', 'النفط والغاز والتصنيع'), p: T('Equipment parts and devices, plus ERP and maintenance systems.', 'قطع المعدات والأجهزة وأنظمة ERP والصيانة.'), s: ['heavy-machinery-spare-parts', 'electronic-devices', 'software-development'] },
   { t: T('Workshops', 'الورش'), p: T('Parts supply against job cards, and software to run the workshop.', 'توريد القطع حسب أوامر العمل وبرمجيات لإدارة الورشة.'), s: ['automotive-spare-parts', 'software-development'] },
-  { t: T('Retail and small business', 'التجزئة والشركات الصغيرة'), p: T('Websites, apps, online stores and automation of the repetitive work.', 'مواقع وتطبيقات ومتاجر إلكترونية وأتمتة الأعمال المتكررة.'), s: ['website-development', 'e-commerce'] },
+  { t: T('Retail and small business', 'التجزئة والشركات الصغيرة'), p: T('Websites, apps, online stores and automation of the repetitive work.', 'مواقع وتطبيقات ومتاجر إلكترونية وأتمتة الأعمال المتكررة.'), s: ['website-development', 'specialized-design', 'ai-development'] },
 ];
 
 export const about = {
   h: T('Built to be useful to people who run machines.', 'أُسست لتخدم من يشغّلون المعدات.'),
-  p: T('OMNEX Gulf Solutions is a founder run company being established in Ajman Free Zone. It joins two things that usually sit in different companies: sourcing the part, and building the software that tells you which part you will need.', 'أومنيكس الخليج للحلول شركة يديرها مؤسسوها ويجري تأسيسها في المنطقة الحرة بعجمان. تجمع بين أمرين يوجدان عادة في شركتين مختلفتين: توريد القطعة، وبناء البرنامج الذي يخبرك أي قطعة ستحتاج.'),
+  p: T('OMNEX Gulf Solutions is a founder run company being established in Ajman Free Zone. It joins two things that usually sit in different companies: trading in parts and devices, and the consultancy, design and software that run the work around them.', 'أومنيكس الخليج للحلول شركة يديرها مؤسسوها ويجري تأسيسها في المنطقة الحرة بعجمان. تجمع بين أمرين يوجدان عادة في شركتين مختلفتين: تجارة القطع والأجهزة، والاستشارات والتصميم والبرمجيات التي تدير العمل من حولها.'),
   blocks: [
     { t: T('Vision', 'الرؤية'), p: T('A Gulf company that fleets and industrial operators rely on for the part, the data and the software behind it.', 'شركة خليجية تعتمد عليها الأساطيل والمشغّلون الصناعيون في القطعة والبيانات والبرنامج.') },
     { t: T('Mission', 'الرسالة'), p: T('Source confirmed orders carefully, build software that earns its fee, and put every promise in writing.', 'نورّد الطلبات المؤكدة بعناية، ونبني برمجيات تستحق رسومها، ونكتب كل وعد نقطعه.') },

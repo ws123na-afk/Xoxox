@@ -27,7 +27,7 @@ export function TyreBoard({ locale }: { locale: Locale }) {
           </svg>
           {tyres.map((x) => { const p = place(x), lv = advice(x).level, sel = x.id === on; return (
             <button key={x.id} type="button" aria-pressed={sel} aria-label={`${name(x)}, ${x.tread} mm, ${x.psi} psi`} onClick={() => setOn(x.id)} style={{ left: `${(p.x / 360) * 100}%`, top: `${(p.y / 630) * 100}%`, width: '10%', height: '13.6%' }}
-              className={`absolute flex -translate-1/2 items-center justify-center rounded-[5px] border-2 text-sm font-semibold tabular-nums leading-none text-white transition-transform hover:scale-105 ${sel ? 'z-10 outline-3 outline-offset-2 outline-accent' : ''} ${lv === 'stop' ? 'border-[#8f1d16] bg-[#b3261e]' : lv === 'plan' ? 'border-[#6d4700] bg-[#8a5a00]' : 'border-[#0a1322] bg-[#2a3850]'}`}>
+              className={`absolute flex -translate-1/2 before:absolute before:-inset-x-[4px] before:-inset-y-2 before:content-[''] items-center justify-center rounded-[5px] border-2 text-sm font-semibold tabular-nums leading-none text-white transition-transform hover:scale-105 ${sel ? 'z-10 outline-3 outline-offset-2 outline-accent' : ''} ${lv === 'stop' ? 'border-[#8f1d16] bg-[#b3261e]' : lv === 'plan' ? 'border-[#6d4700] bg-[#8a5a00]' : 'border-[#0a1322] bg-[#2a3850]'}`}>
               <span aria-hidden>{x.tread}</span></button>); })}
         </div><p className="mt-3 text-center text-sm text-soft" dir="auto">{t(L.key)}</p>
       </div>

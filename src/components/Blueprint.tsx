@@ -36,12 +36,12 @@ export function Blueprint({ locale }: { locale: Locale }) {
     <div className="overflow-hidden rounded-3xl bg-surface">
       <div className="flex gap-x-6 overflow-x-auto border-b sm:gap-x-6 border-line px-6">{blueprints.map((x, i) => <button key={x.id} type="button" aria-pressed={i === b} onClick={() => { setB(i); setS(0); }} className={`min-h-12 shrink-0 whitespace-nowrap border-b-[3px] text-base sm:text-base ${i === b ? 'border-accent font-semibold' : 'border-transparent text-soft hover:text-ink'}`}>{tr(x.t, locale)}</button>)}</div>
       <div className="overflow-x-auto" dir="ltr"><DrawOnView key={bp.id}>
-        <div className="relative min-w-[680px]">
+        <div className="relative sm:min-w-[680px]">
           <svg viewBox="0 0 1000 420" className="block w-full" fill="none" stroke="var(--metal)" strokeLinejoin="round" strokeLinecap="round" aria-hidden>
             <path d="M40 386H960" stroke="var(--line-strong)" />
             {drawings[bp.id]}
           </svg>
-          {bp.spots.map((p, i) => <button key={i} type="button" aria-pressed={i === s} aria-label={tr(categories.find((c) => c.id === p.cat)!.t, locale)} onClick={() => setS(i)} style={{ left: `${p.x / 10}%`, top: `${(p.y / 420) * 100}%` }} className="absolute grid size-11 -translate-1/2 place-items-center"><span className={`grid size-7 place-items-center rounded-full border-2 text-sm font-semibold tabular-nums ${i === s ? 'border-accent-fill bg-accent-fill text-white' : 'border-ink bg-bg'}`}>{i + 1}</span></button>)}
+          {bp.spots.map((p, i) => <button key={i} type="button" aria-pressed={i === s} aria-label={tr(categories.find((c) => c.id === p.cat)!.t, locale)} onClick={() => setS(i)} style={{ left: `${p.x / 10}%`, top: `${(p.y / 420) * 100}%` }} className="absolute grid size-7 sm:size-11 -translate-1/2 place-items-center"><span className={`grid size-6 sm:size-7 place-items-center rounded-full border-2 text-sm font-semibold tabular-nums ${i === s ? 'border-accent-fill bg-accent-fill text-white' : 'border-ink bg-bg'}`}>{i + 1}</span></button>)}
         </div>
       </DrawOnView></div>
       <div className="flex flex-wrap items-center justify-between gap-6 border-t border-line p-6" aria-live="polite"><div><h3 className="text-xl">{tr(cat.t, locale)}</h3><p className="mt-2 text-soft">{tr(cat.items, locale)}</p></div>

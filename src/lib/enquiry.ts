@@ -1,4 +1,4 @@
-export const kinds = ['parts', 'software', 'iot', 'brokerage', 'supplier', 'distributor', 'commerce', 'general'] as const;
+export const kinds = ['parts', 'software', 'iot', 'brokerage', 'supplier', 'distributor', 'commerce', 'consulting', 'ai', 'design', 'electronics', 'general'] as const;
 export type Kind = (typeof kinds)[number];
 export const MAX_FILES = 5, MAX_BYTES = 10 * 1024 * 1024;
 export const FILE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];

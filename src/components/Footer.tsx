@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { company, home, ui } from '@/content/site';
-import { divisions } from '@/content/services';
+import { activities } from '@/content/services';
 import { tr, type Locale } from '@/lib/i18n';
 import { Wordmark } from './Mark';
 
@@ -17,14 +17,14 @@ export function ContactLines({ locale }: { locale: Locale }) {
   );
 }
 export function Footer({ locale }: { locale: Locale }) {
-  const L = (h: string, t: { en: string; ar: string }) => <li key={h}><Link className="link text-soft hover:text-ink" href={`/${locale}${h}`}>{tr(t, locale)}</Link></li>;
+  const L = (h: string, t: { en: string; ar: string }) => <li key={h}><Link className="link text-soft hover:text-ink max-lg:inline-flex max-lg:min-h-11 max-lg:items-center" href={`/${locale}${h}`}>{tr(t, locale)}</Link></li>;
   return (
     <footer className="border-t border-line">
-      <div className="shell grid gap-12 py-16 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr]">
+      <div className="shell grid gap-12 py-16 sm:grid-cols-2 lg:grid-cols-[1.3fr_1.8fr_.8fr_.9fr]">
         <div><Wordmark sub /><p className="mt-6 max-w-[34ch] text-soft">{tr(home.brandline, locale)}<br />{tr(ui.tagline, locale)}</p><div className="mt-6 text-base"><ContactLines locale={locale} /></div></div>
-        <nav aria-label={tr(ui.divisions, locale)}><h2 className="mb-4 text-base">{tr(ui.divisions, locale)}</h2><ul className="grid gap-2 text-base">{divisions.map((d) => L(`/divisions/${d.id}`, d.name))}</ul></nav>
-        <nav aria-label={tr(ui.company, locale)}><h2 className="mb-4 text-base">{tr(ui.company, locale)}</h2><ul className="grid gap-2 text-base">{[L('/about', ui.about), L('/industries', ui.industries), L('/parts', ui.parts), L('/software', ui.software), L('/partners', ui.partners), L('/contact', ui.contact)]}</ul></nav>
-        <nav aria-label={tr(ui.legal, locale)}><h2 className="mb-4 text-base">{tr(ui.legal, locale)}</h2><ul className="grid gap-2 text-base">{[L('/legal/privacy', ui.privacy), L('/legal/terms', ui.terms), L('/legal/warranty', ui.warranty)]}</ul></nav>
+        <nav aria-label={tr(ui.activities, locale)}><h2 className="mb-4 text-base">{tr(ui.activities, locale)}</h2><ul className="gap-x-8 text-base lg:*:mb-2 *:break-inside-avoid xl:columns-2">{activities.map((s) => L(`/services/${s.slug}`, s.t))}</ul></nav>
+        <nav aria-label={tr(ui.company, locale)}><h2 className="mb-4 text-base">{tr(ui.company, locale)}</h2><ul className="grid text-base lg:gap-2">{[L('/divisions', ui.divisions), L('/about', ui.about), L('/industries', ui.industries), L('/parts', ui.parts), L('/software', ui.software), L('/partners', ui.partners), L('/contact', ui.contact)]}</ul></nav>
+        <nav aria-label={tr(ui.legal, locale)}><h2 className="mb-4 text-base">{tr(ui.legal, locale)}</h2><ul className="grid text-base lg:gap-2">{[L('/legal/privacy', ui.privacy), L('/legal/terms', ui.terms), L('/legal/warranty', ui.warranty)]}</ul></nav>
       </div>
       <div className="shell"><p className="border-t border-line py-6 text-sm text-soft">© {company.legalName}</p></div>
     </footer>

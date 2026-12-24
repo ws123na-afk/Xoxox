@@ -27,7 +27,7 @@ export function Stage({ locale }: { locale: Locale }) {
       if (i < panels.length - 1) tl.to(p, { autoAlpha: 0, duration: 0.22 }, i + 0.38).to(inner, { y: -70, duration: 0.25, ease: 'power2.in' }, i + 0.36);
     });
     tl.to({}, { duration: 0.35 }, panels.length - 1);
-    return () => { tl.scrollTrigger?.kill(); tl.kill(); gsap.set(panels, { clearProps: 'all' }); };
+    return () => { tl.scrollTrigger?.kill(); tl.kill(); gsap.set([...panels, ...panels.map((p) => p.firstElementChild!)], { clearProps: 'all' }); };
   }, [reduced, locale]);
   return (
     <section ref={wrap} className="stage relative bg-surface" aria-label="OMNEX">
@@ -36,7 +36,7 @@ export function Stage({ locale }: { locale: Locale }) {
           {gl && <MixerScene progress={progress} active={near} rtl={locale === 'ar'} onReady={() => setReady(true)} />}
           <div aria-hidden className={`absolute inset-x-0 top-[6svh] grid place-items-center transition-opacity duration-300 md:inset-y-0 md:start-auto md:end-0 md:top-0 md:w-[52%] ${ready ? 'opacity-0' : 'opacity-100'}`}><MixerDrawing className="w-[80%]" /></div>
         </div>
-        <div className="stage-panel min-h-svh"><div className="shell pt-[46svh] pb-8 md:pt-0">
+        <div className="stage-panel motion-safe:min-h-svh"><div className="shell pt-[46svh] pb-8 md:pt-0">
           <h2 className="mega max-w-[9ch]">{tr(home.brandline, locale)}</h2><p className="mt-6 text-lg font-medium">{tr(ui.tagline, locale)}</p>
         </div></div>
         {home.stages.map((s) => (
