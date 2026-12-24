@@ -12,7 +12,7 @@ async function as<T = Record<string, unknown>>(who: Who, sql: string, p: unknown
 const one = async (w: Who, s: string, p: unknown[] = []) => (await as<{ id: string; status: string }>(w, s, p))[0];
 const fails = (p: Promise<unknown>, re: RegExp) => assert.rejects(p, re);
 before(async () => {
-  for (const f of ['local/00_supabase_shim', 'migrations/0001_core', 'migrations/0002_rules', 'migrations/0003_seats']) await db.exec(readFileSync(`supabase/${f}.sql`, 'utf8'));
+  for (const f of ['local/00_supabase_shim', 'migrations/0001_core', 'migrations/0002_rules', 'migrations/0003_seats', 'migrations/0004_establishment']) await db.exec(readFileSync(`supabase/${f}.sql`, 'utf8'));
   for (const s of ['A', 'B', 'C', 'X'] as const) { await db.query('insert into auth.users values ($1,$2)', [uid[s], `${s}@test.local`]); await db.query('update public.members set user_id=$1 where seat=$2', [uid[s], s]); }
   await db.exec("insert into public.tasks (code, title, owners, priority, due_day) values ('01','Receive licence','{C}','P0',15),('04','Open account','{C}','P0',15); insert into public.task_dependencies select a.id, b.id from public.tasks a, public.tasks b where a.code='04' and b.code='01'");
 });
@@ -20,7 +20,7 @@ before(async () => {
 test('three seats exist, and the private plan loads when it is present', async () => {
   assert.equal((await as('A', 'select 1 from members')).length, 3);
   if (!existsSync('private/plan.sql')) return; const full = new PGlite();
-  for (const f of ['supabase/local/00_supabase_shim', 'supabase/migrations/0001_core', 'supabase/migrations/0002_rules', 'supabase/migrations/0003_seats', 'private/plan']) await full.exec(readFileSync(`${f}.sql`, 'utf8'));
+  for (const f of ['supabase/local/00_supabase_shim', 'supabase/migrations/0001_core', 'supabase/migrations/0002_rules', 'supabase/migrations/0003_seats', 'supabase/migrations/0004_establishment', 'private/plan']) await full.exec(readFileSync(`${f}.sql`, 'utf8'));
   assert.deepEqual((await full.query('select (select count(*)::int from tasks) t, (select count(*)::int from phases) p')).rows, [{ t: 32, p: 6 }]); await full.close();
 });
 test('every public table has row-level security', async () => { const r = await db.query("select relname from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and relkind='r' and not relrowsecurity"); assert.deepEqual(r.rows, []); });
@@ -68,4 +68,42 @@ test('catalogue needs proof of fit and never shows cost', async () => {
 test('authorship cannot be forged and changes are logged', async () => {
   const c = (await as<{ id: string; created_by: string }>('B', "insert into customers(name,created_by) select 'Forged', id from members where seat='A' returning *"))[0]; const b = (await as<{ id: string }>('B', "select id from members where seat='B'"))[0]; assert.equal(c.created_by, b.id);
   await as('A', "update customers set name='Renamed' where id=$1", [c.id]); const l = await as<{ changes: { name: string[] } }>('C', "select changes from audit_log where row_id=$1 and action='update'", [c.id]); assert.deepEqual(l[0].changes.name, ['Forged', 'Renamed']);
+});
+type Setup = { id: string; status: string; round: number };
+const setup = async (id: string) => (await as<Setup>('A', 'select id, status, round from setup_items where id=$1', [id]))[0];
+const item = (w: Who, title: string, extra = '') => as<Setup>(w, `insert into setup_items(title,area,owners${extra ? ',confirm_rule' : ''}) values($1,'legal','{A}'${extra ? `,'${extra}'` : ''}) returning *`, [title]).then((r) => r[0]);
+test('setup items start open and cannot be closed by a status change', async () => {
+  const i = (await as<Setup>('A', "insert into setup_items(title,area,owners,status,round) values('Licence','legal','{A}','completed',9) returning *"))[0]; assert.equal(i.status, 'pending'); assert.equal(i.round, 0);
+  await fails(as('B', "update setup_items set status='completed' where id=$1", [i.id]), /other shareholders confirm/); await fails(as('B', "update setup_items set status='not_required' where id=$1", [i.id]), /other shareholders confirm/);
+  await fails(as('A', "update setup_items set status='review' where id=$1", [i.id]), /evidence first/); await fails(as('A', 'update setup_items set archived_at=now() where id=$1', [i.id]), /stay on record/);
+  await fails(as('A', "update setup_items set status='blocked' where id=$1", [i.id]), /blocked item needs/); await fails(as('A', "update setup_items set official_url='javascript:alert(1)' where id=$1", [i.id]), /check constraint/);
+  for (const w of ['A', 'B', 'C'] as const) await as(w, 'update setup_items set owners=$2 where id=$1', [i.id, `{${w}}`]);
+});
+test('setup items close with evidence and another shareholder, never the one who submitted', async () => {
+  const i = await item('A', 'Bank account'); await as('A', "update setup_items set status='review', evidence='Letter from the bank' where id=$1", [i.id]);
+  await fails(as('A', 'insert into setup_confirmations(item_id) values($1)', [i.id]), /You submitted this/); await fails(as('X', 'insert into setup_confirmations(item_id) values($1)', [i.id]), /./);
+  await fails(as('B', "insert into setup_confirmations(item_id,member_id) select $1, id from members where seat='C'", [i.id]), /permission denied/); await as('B', 'insert into setup_confirmations(item_id) values($1)', [i.id]); assert.equal((await setup(i.id)).status, 'completed');
+  await fails(as('A', "update setup_items set evidence='other' where id=$1", [i.id]), /Reopen/); await as('A', "update setup_items set expires_on='2030-01-01' where id=$1", [i.id]); assert.equal((await setup(i.id)).status, 'completed');
+  await as('A', "update setup_items set status='in_progress' where id=$1", [i.id]); await as('A', "update setup_items set status='review' where id=$1", [i.id]); assert.equal((await setup(i.id)).status, 'review');
+  const log = await as<{ changes: object }>('C', "select changes from audit_log where row_id=$1 and changes ? 'confirmation'", [i.id]); assert.equal(log.length, 1);
+});
+test('all-three items need both others, and changed evidence cancels earlier confirmations', async () => {
+  const i = await item('A', 'Shareholder agreement', 'all_three'); await as('A', "update setup_items set status='review', evidence='v1' where id=$1", [i.id]); await as('B', 'insert into setup_confirmations(item_id) values($1)', [i.id]); assert.equal((await setup(i.id)).status, 'review');
+  await as('A', "update setup_items set evidence='v2' where id=$1", [i.id]); await as('C', 'insert into setup_confirmations(item_id) values($1)', [i.id]); assert.equal((await setup(i.id)).status, 'review');
+  await as('B', 'insert into setup_confirmations(item_id) values($1)', [i.id]); assert.equal((await setup(i.id)).status, 'completed');
+});
+test('whoever changes evidence under review cannot confirm it', async () => {
+  const i = await item('A', 'Edited'); await as('A', "update setup_items set status='review', evidence='v1' where id=$1", [i.id]); await as('B', "update setup_items set evidence='mine' where id=$1", [i.id]);
+  await fails(as('B', 'insert into setup_confirmations(item_id) values($1)', [i.id]), /You submitted this/); await as('A', 'insert into setup_confirmations(item_id) values($1)', [i.id]); assert.equal((await setup(i.id)).status, 'completed');
+});
+test('setup dependencies block closing, can be removed, and are kept in the history', async () => {
+  const a = await item('A', 'First'), b = await item('A', 'Second'); await as('A', 'insert into setup_dependencies values($1,$2)', [b.id, a.id]); await fails(as('A', 'insert into setup_dependencies values($1,$2)', [a.id, b.id]), /wait for each other/);
+  await as('A', "update setup_items set status='review', evidence='x' where id=$1", [b.id]); await fails(as('B', 'insert into setup_confirmations(item_id) values($1)', [b.id]), /Finish these first: First/);
+  await as('C', 'delete from setup_dependencies where item_id=$1', [b.id]); await as('B', 'insert into setup_confirmations(item_id) values($1)', [b.id]); assert.equal((await setup(b.id)).status, 'completed');
+  assert.equal((await as('C', "select 1 from audit_log where row_id=$1 and changes ? 'waits_for'", [b.id])).length, 2);
+});
+test('an uploaded document counts as evidence and stays with its item', async () => {
+  const i = await item('C', 'Certificate'); const f = (await as<{ id: string }>('C', "insert into files(name,mime,size,path,folder,setup_id) values('cert.pdf','application/pdf',10,'setup-test','corporate',$1) returning id", [i.id]))[0]; await as('C', "update setup_items set status='review' where id=$1", [i.id]);
+  await fails(as('C', 'update files set setup_id=null where id=$1', [f.id]), /stays with the item/); await fails(as('C', 'update files set archived_at=now() where id=$1', [f.id]), /stays on record/); await as('A', 'insert into setup_confirmations(item_id) values($1)', [i.id]); assert.equal((await setup(i.id)).status, 'completed');
+  for (const t of ['setup_items', 'setup_dependencies', 'setup_confirmations']) assert.equal((await as('X', `select 1 from ${t}`)).length, 0, t);
 });

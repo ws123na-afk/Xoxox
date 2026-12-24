@@ -26,6 +26,7 @@ async function local(): Promise<Driver> {
   const done = new Set((await db.query<{ name: string }>('select name from _local.done')).rows.map((r) => r.name)); const root = path.join(process.cwd(), 'supabase');
   const files = ['local/00_supabase_shim.sql', ...readdirSync(path.join(root, 'migrations')).sort().map((f) => `migrations/${f}`)];
   if (existsSync(path.join(process.cwd(), 'private/plan.sql'))) files.push('../private/plan.sql'); // company planning data, never committed
+  if (existsSync(path.join(process.cwd(), 'private/establishment.sql'))) files.push('../private/establishment.sql');
   for (const f of files) if (!done.has(f)) await db.transaction(async (t) => { await t.exec(readFileSync(path.join(root, f), 'utf8')); await t.query('insert into _local.done values ($1)', [f]); });
   for (const [seat, id] of Object.entries(LOCAL_USERS)) { await db.query('insert into auth.users values ($1,$2) on conflict do nothing', [id, `shareholder-${seat.toLowerCase()}@local.test`]); await db.query('update public.members set user_id=$1 where seat=$2 and user_id is null', [id, seat]); }
   return { tx: (actor, fn) => db.transaction(async (t) => { const q: Q = async (s, p) => (await t.query(s, p as unknown[])).rows as never; await enter(q, actor); return fn(q); }) as never };

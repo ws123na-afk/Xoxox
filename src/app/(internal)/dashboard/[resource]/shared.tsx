@@ -9,8 +9,8 @@ export async function lookups(q: Q, r: Resource) {
 }
 export function cell(r: Resource, row: Record<string, unknown>, c: string, look: Awaited<ReturnType<typeof lookups>>): React.ReactNode {
   const v = row[c]; const f = r.fields.find((x) => x.k === c);
-  if (c === 'due') return row.due ? day(row.due) : row.due_day ? `Day ${row.due_day}` : ''; if (c === 'margin') { const p = +(row.price as string), l = +(row.landed_cost as string); return p ? `${(((p - l) / p) * 100).toFixed(1)}%` : ''; } if (c === 'created_at') return when(v);
+  if (c === 'due') return row.due ? day(row.due) : row.due_day || row.day_to ? `Day ${row.due_day ?? row.day_to}` : ''; if (c === 'margin') { const p = +(row.price as string), l = +(row.landed_cost as string); return p ? `${(((p - l) / p) * 100).toFixed(1)}%` : ''; } if (c === 'created_at') return when(v);
   if (v === null || v === undefined || v === '') return ''; if (c === 'rule' || c === 'kind') return label(v); if (c === 'reference') return String(v);
   if (c === 'level') return <Status v={v} />; switch (f?.t) { case 'money': return money(v); case 'date': return day(v); case 'seat': return look.seats.find((s) => s.v === v)?.l ?? String(v); case 'seats': return (v as string[]).length === 3 ? 'All three' : (v as string[]).map((x) => look.seats.find((s) => s.v === x)?.l ?? x).join(', '); case 'ref': return look.refs[c]?.find((o) => o.v === v)?.l ?? ''; case 'select': return label(v); case 'bool': return v ? 'Yes' : 'No'; default: return String(v); }
 }
-export const colLabel = (r: Resource, c: string) => ({ due: 'Due', margin: 'Margin', code: 'No.', reference: 'Reference', kind: 'Type', part_number: 'Part number', created_at: 'Received', rule: 'Approval' })[c] ?? r.fields.find((f) => f.k === c)?.l.replace(/ \(AED\)/, '') ?? label(c);
+export const colLabel = (r: Resource, c: string) => ({ waits_for: 'Waits for', confirmation: 'Confirmation', document: 'Document', status: 'Status', due: 'Due', margin: 'Margin', code: 'No.', reference: 'Reference', kind: 'Type', part_number: 'Part number', created_at: 'Received', rule: 'Approval' })[c] ?? r.fields.find((f) => f.k === c)?.l.replace(/ \(AED\)/, '') ?? label(c);
