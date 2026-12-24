@@ -9,6 +9,12 @@ const security = [
 ];
 
 const config: NextConfig = {
+  env: {
+    NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL ||
+      (process.env.VERCEL_PROJECT_PRODUCTION_URL
+        ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+        : 'http://localhost:3000'),
+  },
   serverExternalPackages: ['@electric-sql/pglite', 'postgres'],
   experimental: { serverActions: { bodySizeLimit: '12mb' } },
   async headers() {
