@@ -16,7 +16,7 @@ export const ui = {
   skip: T('Skip to content', 'تخطَّ إلى المحتوى'),
   divisions: T('Divisions', 'الأقسام'), activities: T('Activities', 'الأنشطة'), unsure: T('Not sure? Describe what you need', 'غير متأكد؟ صف ما تحتاجه'), all: T('See all activities', 'عرض كل الأنشطة'), services: T('Services', 'الخدمات'), parts: T('Spare parts', 'قطع الغيار'),
   software: T('Software', 'البرمجيات'), industries: T('Industries', 'القطاعات'), about: T('About', 'عن الشركة'),
-  partners: T('Partners', 'الشركاء'), contact: T('Contact', 'اتصل بنا'), quote: T('Get a quote', 'احصل على عرض سعر'),
+  partners: T('Partnerships', 'الشراكات'), contact: T('Contact', 'اتصل بنا'), quote: T('Get a quote', 'احصل على عرض سعر'),
   privacy: T('Privacy policy', 'سياسة الخصوصية'), terms: T('Terms and conditions', 'الشروط والأحكام'), warranty: T('Warranty and returns', 'الضمان والإرجاع'),
   company: T('Company', 'الشركة'), legal: T('Legal', 'قانوني'),
   now: T('Taking requests', 'نستقبل الطلبات'), later: T('Register interest', 'سجّل اهتمامك'),
@@ -30,25 +30,16 @@ export const home = {
   noNumber: T('No number?', 'لا تعرف الرقم؟'), sendPhoto: T('Send a photo or describe the part', 'أرسل صورة أو صف القطعة'),
   brandline: T('One Vision. Infinite Possibilities.', 'رؤية واحدة. إمكانات بلا حدود.'),
   explore: T('See everything we do', 'اطّلع على كل ما نقدمه'),
-  stages: [
-    { t: T('Technology', 'التقنية'), p: T('Fleet, quotation and business software, plus websites and apps built to order. Tyre Pulse tracks every tyre from store to scrap.', 'برمجيات للأساطيل وعروض الأسعار وإدارة الأعمال، ومواقع وتطبيقات حسب الطلب. يتابع Tyre Pulse كل إطار من المستودع حتى الإتلاف.'), href: '/divisions/technology', a: T('OMNEX Technology', 'أومنيكس للتقنية') },
-    { t: T('Mobility', 'التنقّل'), p: T('Parts for the trucks and trailers that move the Gulf. Send a VIN or an OEM number and we source genuine, OEM or aftermarket options.', 'قطع غيار للشاحنات والمقطورات التي تحرّك الخليج. أرسل رقم الهيكل أو رقم القطعة ونوفّر لك خيارات أصلية أو OEM أو بديلة.'), href: '/divisions/automotive', a: T('OMNEX Automotive', 'أومنيكس للسيارات') },
-    { t: T('Industrial', 'الصناعة'), p: T('Hydraulics, undercarriage, pump and mixer components for the machines that build it, matched to the serial number before we buy.', 'مكونات الهيدروليك والجنزير والمضخات والخلاطات للمعدات التي تبنيه، نطابقها مع الرقم التسلسلي قبل الشراء.'), href: '/divisions/industrial', a: T('OMNEX Industrial', 'أومنيكس للصناعة') },
-  ],
   divisionsH: T('What we do', 'ماذا نقدم'),
-  explodeH: T('Take the machine apart', 'فكّك المعدة'),
-  explodeP: T('Drag to turn it. Pull the slider to open the assembly, then pick a component to see what we need from you to quote it.', 'اسحب لتدويرها. حرّك المؤشر لتفكيك المجموعة، ثم اختر قطعة لتعرف ما نحتاجه منك لتسعيرها.'),
-  tyreH: T('Every tyre has a position, a history and a cost', 'لكل إطار موضع وسجل وتكلفة'),
-  tyreP: T('This is how Tyre Pulse looks at an 8x4 transit mixer. Pick a tyre to see what the fleet manager sees.', 'هكذا يعرض Tyre Pulse خلاطة 8x4. اختر إطاراً لترى ما يراه مدير الأسطول.'),
   orderH: T('How a parts order runs', 'كيف يسير طلب القطع'),
   order: [
     { t: T('You send the number', 'ترسل الرقم'), p: T('OEM number, VIN or machine serial, with quantity. A photo of the data plate works too.', 'رقم القطعة أو الهيكل أو الرقم التسلسلي مع الكمية. وصورة لوحة البيانات تكفي أيضاً.') },
     { t: T('We verify the fit', 'نتحقق من التوافق'), p: T('The number is checked against your equipment configuration before anyone quotes.', 'نطابق الرقم مع مواصفات معدتك قبل أي تسعير.') },
-    { t: T('You compare options', 'تقارن الخيارات'), p: T('Each line is labelled genuine, OEM or aftermarket, with landed price, lead time, expiry and warranty.', 'كل بند موضّح: أصلي أو OEM أو بديل، مع السعر الواصل ومدة التوريد والصلاحية والضمان.') },
-    { t: T('You confirm, we buy', 'تؤكد فنشتري'), p: T('Purchase order and advance payment release the order to the supplier.', 'أمر الشراء والدفعة المقدمة يطلقان الطلب لدى المورّد.') },
-    { t: T('Inspected, then delivered', 'فحص ثم تسليم'), p: T('Parts are photographed and checked on arrival, then delivered with invoice and warranty.', 'تُصوَّر القطع وتُفحص عند الوصول ثم تُسلَّم مع الفاتورة والضمان.') },
+    { t: T('You compare options', 'تقارن الخيارات'), p: T('Each line is labelled genuine, OEM or aftermarket, with landed price, lead time, expiry and warranty.', 'كل بند موضّح: أصلي أو OEM أو بديل، مع السعر شاملاً الشحن والجمارك ومدة التوريد والصلاحية والضمان.') },
+    { t: T('You confirm, we buy', 'تؤكد الطلب ثم نشتري'), p: T('We order from the supplier once we have your purchase order and advance payment.', 'نطلب القطعة من المورّد بعد استلام أمر الشراء والدفعة المقدمة.') },
+    { t: T('Inspected, then delivered', 'فحص ثم تسليم'), p: T('Parts are photographed and checked on arrival, then delivered with the invoice and the warranty terms on your quotation.', 'نصوّر القطع ونفحصها عند الوصول، ثم نسلّمها مع الفاتورة وشروط الضمان المذكورة في عرض السعر.') },
   ],
-  mapH: T('Where we work', 'أين نعمل'),
+  mapH: T('The UAE first, then the Gulf', 'نبدأ من الإمارات، ثم الخليج'),
   mapP: T('We start in the UAE and take enquiries from any country. For each request we confirm what we can supply, and how, under our licence and your local rules. We open in a market only when permissions and partners are in place.', 'نبدأ من الإمارات ونستقبل الطلبات من أي دولة. ونؤكد لكل طلب ما يمكننا توريده وكيف، وفق رخصتنا والأنظمة المحلية لديك. ولا نفتح في أي سوق إلا بعد اكتمال التصاريح والشركاء.'),
   closeH: T('Send us the part number.', 'أرسل لنا رقم القطعة.'),
   closeP: T('Or the software idea, or the machine that is standing still.', 'أو فكرة البرنامج، أو المعدة المتوقفة.'),
@@ -72,7 +63,7 @@ export const products = [
 ];
 
 export const industries = [
-{ t: T('Ready mix concrete', 'الخرسانة الجاهزة'), p: T('Mixer gearboxes, drum rollers, pump pipes and seals, batching plant sensors, and tyre control across the fleet.', 'جيربوكسات الخلاطات ورولات الدرم ومواسير المضخات وجلبها وحساسات محطات الخلط، ومتابعة إطارات الأسطول.'), s: ['heavy-machinery-spare-parts', 'software-licensing-saas'] },
+{ t: T('Ready mix concrete', 'الخرسانة الجاهزة'), p: T('Mixer gearboxes, drum rollers, pump pipes and seals, batching plant sensors, and tyre control across the fleet.', 'جيربوكسات الخلاطات ورولات الدرم ومواسير المضخات وموانع تسربها وحساسات محطات الخلط، ومتابعة إطارات الأسطول.'), s: ['heavy-machinery-spare-parts', 'software-licensing-saas'] },
   { t: T('Transport and logistics', 'النقل والخدمات اللوجستية'), p: T('Truck and trailer parts, electronic devices and fleet software.', 'قطع الشاحنات والمقطورات والأجهزة الإلكترونية وبرمجيات الأسطول.'), s: ['automotive-spare-parts', 'electronic-devices', 'software-licensing-saas'] },
   { t: T('Construction, rental and mining', 'المقاولات والتأجير والتعدين'), p: T('Hydraulic, undercarriage and service parts for earthmoving and lifting equipment.', 'قطع الهيدروليك والجنزير والصيانة لمعدات الحفر والرفع.'), s: ['heavy-machinery-spare-parts'] },
   { t: T('Oil, gas and manufacturing', 'النفط والغاز والتصنيع'), p: T('Equipment parts and devices, plus ERP and maintenance systems.', 'قطع المعدات والأجهزة وأنظمة ERP والصيانة.'), s: ['heavy-machinery-spare-parts', 'electronic-devices', 'software-development'] },
@@ -81,7 +72,7 @@ export const industries = [
 ];
 
 export const about = {
-  h: T('Built to be useful to people who run machines.', 'أُسست لتخدم من يشغّلون المعدات.'),
+  h: T('One company for the parts and the software.', 'شركة واحدة للقطع والبرمجيات.'),
   p: T('OMNEX Gulf Solutions is a founder run company being established in Ajman Free Zone. It joins two things that usually sit in different companies: trading in parts and devices, and the consultancy, design and software that run the work around them.', 'أومنيكس الخليج للحلول شركة يديرها مؤسسوها ويجري تأسيسها في المنطقة الحرة بعجمان. تجمع بين أمرين يوجدان عادة في شركتين مختلفتين: تجارة القطع والأجهزة، والاستشارات والتصميم والبرمجيات التي تدير العمل من حولها.'),
   blocks: [
     { t: T('Vision', 'الرؤية'), p: T('A Gulf company that fleets and industrial operators rely on for the part, the data and the software behind it.', 'شركة خليجية تعتمد عليها الأساطيل والمشغّلون الصناعيون في القطعة والبيانات والبرنامج.') },

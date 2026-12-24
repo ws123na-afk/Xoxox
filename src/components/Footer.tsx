@@ -6,7 +6,7 @@ import { Wordmark } from './Mark';
 
 export function ContactLines({ locale }: { locale: Locale }) {
   const none = !company.email && !company.phone && !company.address;
-  if (none) return <Link className="link text-ink" href={`/${locale}/contact`}>{locale === 'en' ? 'Send us a message' : 'أرسل لنا رسالة'}</Link>;
+  if (none) return <Link className="link inline-flex min-h-11 items-center text-ink" href={`/${locale}/contact`}>{locale === 'en' ? 'Send us a message' : 'أرسل لنا رسالة'}</Link>;
   return (
     <ul className="grid gap-2" dir="auto">
       {company.email && <li><a className="link" href={`mailto:${company.email}`}>{company.email}</a></li>}

@@ -9,16 +9,16 @@ export type Group = 'trade' | 'services' | 'commerce';
 export const groups: { id: Group; t: TT; p: TT }[] = [
   { id: 'trade', t: T('Trading', 'التجارة'), p: T('Goods we source, import and export.', 'بضائع نبحث عن مصادرها ونستوردها ونصدّرها.') },
   { id: 'services', t: T('Services', 'الخدمات'), p: T('Work our team does for you.', 'أعمال ينفذها فريقنا لك.') },
-  { id: 'commerce', t: T('Ecommerce', 'التجارة الإلكترونية'), p: T('Selling online.', 'البيع عبر الإنترنت.') },
+  { id: 'commerce', t: T('Ecommerce', 'التجارة الإلكترونية'), p: T('Our online store. Not open yet.', 'متجرنا الإلكتروني، ولم يُفتح بعد.') },
 ];
 export type Service = { group?: Group; official?: string; slug: string; division: DivisionId; figure: Figure; open: boolean; t: TT; lead: TT; does: TT[]; send: TT[]; note?: TT };
 
 export const divisions: { id: DivisionId; name: TT; line: TT; p: TT }[] = [
   { id: 'technology', name: T('OMNEX Technology', 'أومنيكس للتقنية'), line: T('Consultancy, AI, software, portals and design', 'استشارات وذكاء اصطناعي وبرمجيات وبوابات وتصميم'), p: T('We advise, design and build for operations in yards, workshops and plants, where the person using the screen may be wearing gloves.', 'نقدم الاستشارات والتصميم والبرمجيات للعمليات في الساحات والورش والمصانع، حيث قد يستخدم الشاشة شخص يرتدي قفازات.') },
   { id: 'automotive', name: T('OMNEX Automotive', 'أومنيكس للسيارات'), line: T('Car and commercial vehicle spare parts', 'قطع غيار السيارات والمركبات التجارية'), p: T('New parts for cars and commercial vehicles, sourced against a confirmed number rather than pushed from a shelf.', 'قطع غيار جديدة للسيارات والمركبات التجارية نورّدها بناءً على رقم مؤكد، لا لمجرد توفرها في المخزون.') },
-  { id: 'industrial', name: T('OMNEX Industrial', 'أومنيكس للصناعة'), line: T('Heavy machinery and concrete equipment', 'المعدات الثقيلة ومعدات الخرسانة'), p: T('Components for earthmoving, lifting, power and concrete equipment, where the wrong seal costs a day.', 'مكونات لمعدات الحفر والرفع والطاقة والخرسانة، حيث تكلّفك الجلبة الخاطئة يوم عمل.') },
-  { id: 'connect', name: T('OMNEX Connect', 'أومنيكس للاتصال'), line: T('Electronic devices, GPS and sensors', 'الأجهزة الإلكترونية والتتبع والحساسات'), p: T('Hardware that reports back: where the vehicle is, how the tyre is holding, what the tank contains.', 'أجهزة ترسل البيانات: أين المركبة، وكيف حال الإطار، وماذا في الخزان.') },
-  { id: 'commerce', name: T('OMNEX Commerce', 'أومنيكس للتجارة'), line: T('Online sales and marketplace', 'البيع الإلكتروني والأسواق'), p: T('Selling online, and later a verified place for others to do the same.', 'البيع عبر الإنترنت، ولاحقاً سوق موثّق يبيع فيه الآخرون.') },
+  { id: 'industrial', name: T('OMNEX Industrial', 'أومنيكس للصناعة'), line: T('Heavy machinery and concrete equipment', 'المعدات الثقيلة ومعدات الخرسانة'), p: T('Components for earthmoving, lifting, power and concrete equipment, where the wrong seal costs a day.', 'مكونات لمعدات الحفر والرفع والطاقة والخرسانة، حيث يكلّفك مانع التسرب الخاطئ يوم عمل.') },
+  { id: 'connect', name: T('OMNEX Connect', 'أومنيكس للاتصال'), line: T('Electronic devices, GPS and sensors', 'الأجهزة الإلكترونية والتتبع والحساسات'), p: T('Electronic devices in quantity today. Tracking and sensor equipment once approvals are in place.', 'أجهزة إلكترونية بالجملة اليوم، وأجهزة تتبع وحساسات بعد اكتمال الموافقات.') },
+  { id: 'commerce', name: T('OMNEX Commerce', 'أومنيكس للتجارة'), line: T('Online sales and marketplace', 'البيع الإلكتروني والأسواق'), p: T('An online store in preparation, then a marketplace for verified sellers.', 'متجر إلكتروني قيد الإعداد، يليه سوق للبائعين الموثّقين.') },
   { id: 'global', name: T('OMNEX Global', 'أومنيكس العالمية'), line: T('Brokerage and representation', 'الوساطة والتمثيل التجاري'), p: T('Introductions between manufacturers abroad and buyers in the Gulf, on terms both sides have signed.', 'تعريف بين المصنّعين في الخارج والمشترين في الخليج بشروط وقّعها الطرفان.') },
 ];
 
@@ -29,7 +29,7 @@ export const services: Service[] = [
     send: [T('A list of the systems you use', 'قائمة بالأنظمة التي تستخدمها'), T('What slows your team down', 'ما الذي يبطئ فريقك'), T('The decision you need to make, and by when', 'القرار المطلوب وموعده')],
     note: T('You receive written findings that you can take to any supplier.', 'تستلم نتائج مكتوبة يمكنك تقديمها لأي مورّد.') },
   { group: 'services', official: 'Artificial Intelligence Developing Services', slug: 'ai-development', division: 'technology', figure: 'ai', open: true, t: T('AI development', 'تطوير الذكاء الاصطناعي'),
-    lead: T('AI for one clear task, with a person checking what matters.', 'ذكاء اصطناعي لمهمة واحدة واضحة، مع شخص يراجع ما يهم.'),
+    lead: T('AI for one clear task, with a person checking what matters.', 'ذكاء اصطناعي لمهمة محددة، مع مراجعة بشرية للنتائج المهمة.'),
     does: [T('Reading invoices, forms and job cards into your system', 'قراءة الفواتير والنماذج وأوامر العمل وإدخالها في نظامك'), T('Assistants that answer from your own documents', 'مساعدون يجيبون من مستنداتك'), T('Voice and photo input in Arabic and English', 'إدخال بالصوت والصورة بالعربية والإنجليزية'), T('A small pilot on your data before a full build', 'تجربة صغيرة على بياناتك قبل البناء الكامل')],
     send: [T('The task, and how long it takes today', 'المهمة والوقت الذي تستغرقه اليوم'), T('A few real examples with private details removed', 'أمثلة حقيقية بعد حذف التفاصيل الخاصة'), T('What happens when the answer is wrong', 'ما الذي يحدث عندما تكون الإجابة خاطئة')],
     note: T('AI makes mistakes. We agree the checks and the limits in writing before anything goes live.', 'الذكاء الاصطناعي يخطئ. نتفق كتابياً على الفحوصات والحدود قبل التشغيل.') },
@@ -41,27 +41,27 @@ export const services: Service[] = [
     lead: T('Custom systems for work that spreadsheets have stopped coping with.', 'أنظمة مخصصة لأعمال لم تعد الجداول تكفيها.'),
     does: [T('ERP, maintenance and stock systems', 'أنظمة ERP والصيانة والمخزون'), T('Connections between the systems you already run', 'ربط الأنظمة التي تستخدمها حالياً'), T('Automation of reports, checks and approvals', 'أتمتة التقارير والفحوصات والموافقات'), T('Hosting on shared cloud, dedicated cloud or your own servers', 'استضافة سحابية مشتركة أو مخصصة أو على خوادمك')],
     send: [T('The process as it works today, even as a photo of the whiteboard', 'سير العمل الحالي ولو صورة للسبورة'), T('Who uses it and where', 'من يستخدمه وأين'), T('Any export or sample file', 'أي ملف تصدير أو نموذج')],
-    note: T('Work is billed by milestone, with support agreed separately.', 'تُحتسب الأعمال على مراحل، ويُتفق على الدعم بشكل منفصل.') },
+    note: T('Work is billed by milestone, with support agreed separately.', 'تُصدر الفواتير حسب مراحل العمل، ويُتفق على الدعم بشكل منفصل.') },
   { slug: 'mobile-app-development', division: 'technology', figure: 'mobile', open: true, t: T('Mobile app development', 'تطوير تطبيقات الجوال'),
     lead: T('Android and iPhone apps that keep working when the signal does not.', 'تطبيقات أندرويد وآيفون تعمل حتى عند انقطاع الشبكة.'),
     does: [T('Inspection, delivery and field service apps', 'تطبيقات الفحص والتوصيل والخدمة الميدانية'), T('Offline capture with later sync', 'إدخال دون اتصال ومزامنة لاحقة'), T('Photo, barcode and signature capture', 'التقاط الصور والباركود والتوقيع'), T('Arabic and English in one app', 'العربية والإنجليزية في تطبيق واحد')],
     send: [T('The job the app replaces', 'العمل الذي سيحل التطبيق محله'), T('Phones your team carries', 'الهواتف التي يحملها فريقك'), T('Systems it has to talk to', 'الأنظمة التي يجب أن يتصل بها')] },
   { group: 'services', official: 'Web portals', slug: 'website-development', division: 'technology', figure: 'web', open: true, t: T('Web portals and websites', 'البوابات والمواقع الإلكترونية'),
-    lead: T('Fast bilingual websites that bring enquiries, not only visits.', 'مواقع سريعة بلغتين تجلب طلبات لا زيارات فقط.'),
+    lead: T('Portals and websites in Arabic and English, built around what the visitor came to do.', 'بوابات ومواقع بالعربية والإنجليزية، مصممة حول ما جاء الزائر لإنجازه.'),
     does: [T('Customer, supplier and staff portals', 'بوابات للعملاء والمورّدين والموظفين'), T('Company websites and landing pages', 'مواقع الشركات وصفحات الهبوط'), T('Online stores and quotation portals', 'متاجر إلكترونية وبوابات عروض أسعار'), T('Arabic layouts designed right to left', 'تصميم عربي من اليمين إلى اليسار'), T('Search setup and care after launch', 'تهيئة الموقع لمحركات البحث والمتابعة بعد الإطلاق')],
     send: [T('Your logo and current site, if any', 'شعارك وموقعك الحالي إن وجد'), T('The three things a visitor should do', 'ثلاثة أمور تريد من الزائر فعلها'), T('Two or three sites you like', 'موقعان أو ثلاثة تعجبك')] },
   { group: 'services', official: 'Software publishing', slug: 'software-licensing-saas', division: 'technology', figure: 'saas', open: true, t: T('Software publishing and SaaS', 'نشر البرمجيات وخدمات SaaS'),
-    lead: T('Subscribe to a product that already works, and have it set up with your data.', 'اشترك في منتج جاهز ونهيّئه لك ببياناتك.'),
+    lead: T('Subscribe to our software and have it set up with your data.', 'اشترك في برمجياتنا ونهيّئها لك ببياناتك.'),
     does: [T('Tyre Pulse, EasyVoiceQuote and ANUM360 OS', 'Tyre Pulse وEasyVoiceQuote وANUM360 OS'), T('Monthly or annual licences', 'تراخيص شهرية أو سنوية'), T('Data migration, setup and training', 'نقل البيانات والتهيئة والتدريب'), T('Private or white label deployment', 'تشغيل خاص أو بعلامتك التجارية')],
     send: [T('Number of vehicles, sites or users', 'عدد المركبات أو المواقع أو المستخدمين'), T('How you record it now', 'طريقة التسجيل الحالية'), T('When you want to start', 'موعد البدء المطلوب')],
-    note: T('Migration, integration, training and support are quoted separately.', 'يُسعّر النقل والربط والتدريب والدعم بشكل منفصل.') },
+    note: T('Migration, integration, training and support are quoted separately.', 'يُسعَّر نقل البيانات والربط والتدريب والدعم كلٌّ على حدة.') },
   { group: 'trade', official: 'Wholesale of Electronic Devices Trading For Specializations', slug: 'electronic-devices', division: 'connect', figure: 'chip', open: true, t: T('Electronic devices wholesale', 'تجارة الأجهزة الإلكترونية بالجملة'),
     lead: T('Specialist devices in quantity for workshops, sites and resellers, quoted by model number.', 'أجهزة متخصصة بالكميات للورش والمواقع والموزّعين، نسعّرها حسب رقم الموديل.'),
-    does: [T('Diagnostic and measuring devices', 'أجهزة الفحص والقياس'), T('Displays, controllers and industrial electronics', 'الشاشات ووحدات التحكم والإلكترونيات الصناعية'), T('Barcode scanners and rugged handhelds', 'قارئات الباركود والأجهزة المحمولة المتينة'), T('Bulk quotations with landed price and lead time', 'عروض بالجملة مع السعر الواصل ومدة التوريد')],
+    does: [T('Diagnostic and measuring devices', 'أجهزة الفحص والقياس'), T('Displays, controllers and industrial electronics', 'الشاشات ووحدات التحكم والإلكترونيات الصناعية'), T('Barcode scanners and rugged handhelds', 'قارئات الباركود والأجهزة المحمولة المتينة'), T('Bulk quotations with landed price and lead time', 'عروض بالجملة مع السعر شاملاً الشحن والجمارك ومدة التوريد')],
     send: [T('Brand and model number, or the specification', 'الماركة ورقم الموديل أو المواصفات'), T('Quantity and delivery country', 'الكمية ودولة التسليم'), T('Any approval or certificate you need', 'أي اعتماد أو شهادة مطلوبة')],
     note: T('Devices that send a radio signal need approval before import, so we confirm that first.', 'الأجهزة التي تبث إشارة لاسلكية تحتاج إلى اعتماد قبل الاستيراد، لذلك نتأكد من ذلك أولاً.') },
   { slug: 'gps-tpms-iot', division: 'connect', figure: 'iot', open: false, t: T('GPS, TPMS and IoT equipment', 'أجهزة GPS وTPMS وإنترنت الأشياء'),
-    lead: T('Trackers, tyre pressure sensors and tank probes, fitted and connected.', 'أجهزة تتبع وحساسات ضغط الإطارات ومجسات الخزانات، مركّبة ومتصلة.'),
+    lead: T('Planned: trackers, tyre pressure sensors and tank probes for fleets.', 'قريباً بعد الموافقات: أجهزة تتبع وحساسات ضغط الإطارات ومجسات خزانات للأساطيل.'),
     does: [T('GPS trackers and CAN bus devices', 'أجهزة تتبع GPS وأجهزة CAN bus'), T('Tyre pressure and temperature monitoring', 'مراقبة ضغط الإطارات وحرارتها'), T('Fuel and cold chain sensors', 'حساسات الوقود وسلسلة التبريد'), T('Dash cameras, RFID and BLE tags', 'كاميرات القيادة وبطاقات RFID وBLE')],
     send: [T('Vehicle types and count', 'أنواع المركبات وعددها'), T('What you want to be alerted about', 'ما الذي تريد التنبيه عنه'), T('Countries the vehicles drive in', 'الدول التي تسير فيها المركبات')],
     note: T('This line opens once telecom dealer registration and device approvals are confirmed. Until then we record your interest and do not take orders.', 'يُفتح هذا النشاط بعد تأكيد تسجيل موزّع الاتصالات واعتماد الأجهزة. حتى ذلك الحين نسجّل اهتمامك ولا نستقبل طلبات شراء.') },
@@ -75,8 +75,8 @@ export const services: Service[] = [
     does: [T('Excavators, loaders, dozers and cranes', 'حفارات ولوادر وبلدوزرات ورافعات'), T('Concrete pumps, transit mixers and batching plants', 'مضخات خرسانة وخلاطات ومحطات خلط'), T('Generators, compressors and road equipment', 'مولدات وضواغط ومعدات طرق'), T('Trailers and workshop equipment', 'مقطورات ومعدات ورش')],
     send: [T('Make, model and machine serial', 'الماركة والموديل والرقم التسلسلي'), T('Part number or a photo of the old part', 'رقم القطعة أو صورة القطعة القديمة'), T('How urgent it is', 'درجة الاستعجال')] },
   { group: 'commerce', official: 'E-Commerce', slug: 'e-commerce', division: 'commerce', figure: 'shop', open: false, t: T('Ecommerce', 'التجارة الإلكترونية'),
-    lead: T('Direct online sales, starting with products we can stand behind.', 'بيع مباشر عبر الإنترنت، نبدأ بمنتجات نضمنها.'),
-    does: [T('An OMNEX online store', 'متجر أومنيكس الإلكتروني'), T('Listings on regional marketplaces where eligible', 'عرض المنتجات في الأسواق الإقليمية عند الأهلية'), T('Order based fulfilment rather than bulk stock', 'تنفيذ حسب الطلب بدل المخزون الكبير')],
+    lead: T('Our online store is in preparation. Tell us what you would buy from it.', 'متجرنا الإلكتروني قيد الإعداد. أخبرنا بما تود شراءه منه.'),
+    does: [T('An OMNEX online store', 'متجر أومنيكس الإلكتروني'), T('Listings on regional marketplaces where eligible', 'عرض المنتجات في الأسواق الإقليمية المتاحة لنا'), T('Order based fulfilment rather than bulk stock', 'تنفيذ حسب الطلب بدل المخزون الكبير')],
     send: [T('Products you would buy online', 'المنتجات التي تفضّل شراءها إلكترونياً'), T('Your country', 'دولتك')],
     note: T('The store is not open and this site takes no payments.', 'المتجر غير مفتوح بعد، ولا يستقبل هذا الموقع أي مدفوعات.') },
   { group: 'services', official: 'Commercial Brokers', slug: 'commercial-brokerage', division: 'global', figure: 'broker', open: true, t: T('Commercial brokerage', 'الوساطة التجارية'),
@@ -97,3 +97,6 @@ export const inGroup = (g: Group) => activities.filter((a) => a.group === g);
 const kindOf: Partial<Record<string, Kind>> = { 'it-consultancy': 'consulting', 'ai-development': 'ai', 'specialized-design': 'design', 'electronic-devices': 'electronics' };
 /** The label a request carries in the dashboard. */
 export const kindFor = (s: Service): Kind => kindOf[s.slug] ?? (s.division === 'technology' ? 'software' : s.division === 'connect' ? 'iot' : s.division === 'commerce' ? 'commerce' : s.division === 'global' ? 'brokerage' : 'parts');
+
+/** Pages about goods show a photograph of the goods (public/<name>.webp). The rest keep their line drawing. Keys are activity or division ids. */
+export const photos: Partial<Record<string, string>> = { 'automotive-spare-parts': 'turbo', automotive: 'turbo', 'heavy-machinery-spare-parts': 'gear', industrial: 'gear', 'electronic-devices': 'gps' };

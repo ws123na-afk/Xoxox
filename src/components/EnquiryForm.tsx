@@ -17,7 +17,7 @@ const topics: Topic[] = [
 /** Old links carry only a kind. */
 const byKind: Partial<Record<Kind, string>> = { software: 'software-licensing-saas', iot: 'electronic-devices' };
 const L = {
-  s1: T('Your request', 'طلبك'), s2: T('Your details', 'بياناتك'), next: T('Continue to your details', 'متابعة إلى بياناتك'), back: T('Back to your request', 'العودة إلى طلبك'), step: T('Step', 'الخطوة'), of: T('of', 'من'), helps: T('It helps to include', 'يفيدنا أن تذكر'), change: T('Change topic', 'تغيير الموضوع'), withUs: T('Work with us', 'اعمل معنا'), 
+  s1: T('Your request', 'طلبك'), s2: T('Your details', 'بياناتك'), next: T('Continue to your details', 'متابعة إلى بياناتك'), back: T('Back to your request', 'العودة إلى طلبك'), step: T('Step', 'الخطوة'), of: T('of', 'من'), helps: T('It helps to include', 'يفيدنا أن تذكر'), change: T('Change topic', 'تغيير الموضوع'), withUs: T('Supply or represent', 'التوريد والتمثيل التجاري'), 
   kind: T('What is this about?', 'ما موضوع الطلب؟'), name: T('Your name', 'الاسم'), email: T('Email', 'البريد الإلكتروني'), company: T('Company', 'الشركة'), phone: T('Phone or WhatsApp', 'الهاتف أو واتساب'), country: T('Country', 'الدولة'),
   category: T('Category', 'الفئة'), any: T('Not sure', 'غير متأكد'), make: T('Make', 'الماركة'), model: T('Model', 'الموديل'), pn: T('Part number', 'رقم القطعة'), vin: T('VIN or machine serial', 'رقم الهيكل أو التسلسلي'), qty: T('Quantity', 'الكمية'),
   msg: T('Details', 'التفاصيل'), files: T('Photos or documents', 'صور أو مستندات'), fh: T('Up to 5 files, 10 MB in total. JPG, PNG, WebP or PDF.', 'حتى 5 ملفات بحجم إجمالي 10 ميغابايت. JPG أو PNG أو WebP أو PDF.'),
@@ -39,7 +39,8 @@ export function EnquiryForm({ locale, fixed, service }: { locale: Locale; fixed?
   useEffect(() => {
     const k = sp?.get('kind') as Kind | null; const a = sp?.get('activity'); const to = topics.find((x) => x.id === a) ?? (k && kinds.includes(k) ? topics.find((x) => x.id === byKind[k]) ?? topics.find((x) => x.kind === k) : undefined); if (!fixed && to) { setTopic(to.id); setStep(1); setBrief(to.id === 'parts' && !!sp?.get('number')); } const c = sp?.get('category'); if (c && categories.some((x) => x.id === c)) setCat(c);
     const f = form.current; const put = (n: string, v: string | null | undefined) => { const el = f?.elements.namedItem(n); if (v && el instanceof HTMLElement && 'value' in el) (el as HTMLInputElement).value = v; };
-    put('part_number', sp?.get('number')); put('make', sp?.get('make')); put('message', sp?.get('part'));
+    const no = sp?.get('number')?.trim(); put(no && /^[A-HJ-NPR-Z0-9]{17}$/i.test(no) && /\d/.test(no) && /[a-z]/i.test(no) ? 'vin' : 'part_number', no); // a 17 character mix is a VIN
+    put('make', sp?.get('make')); put('message', sp?.get('part'));
   }, [sp, fixed]);
   useEffect(() => { if (moved.current) { moved.current = false; head.current?.focus({ preventScroll: true }); head.current?.scrollIntoView({ block: 'nearest' }); } }, [step]);
   const go = (n: number) => { moved.current = true; setStep(n); };
@@ -90,7 +91,7 @@ export function EnquiryForm({ locale, fixed, service }: { locale: Locale; fixed?
       <input type="hidden" name="locale" value={locale} />
       <div aria-hidden className="absolute -start-[9999px]"><label>Website<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
       <input type="hidden" name="kind" value={kind} />
-      {!short && <div className="sm:col-span-2"><h3 ref={head} tabIndex={-1} className="mid scroll-mt-28 outline-none"><span className="sr-only">{t(L.step)} {step} {t(L.of)} 2: </span>{t(step === 1 ? L.s1 : L.s2)}</h3><div aria-hidden className="mt-4 grid grid-cols-2 gap-2"><span className="h-1 bg-accent-fill" /><span className={`h-1 transition-colors ${step === 2 ? 'bg-accent-fill' : 'bg-line'}`} /></div></div>}
+      {!short && <div className="sm:col-span-2"><h2 ref={head} tabIndex={-1} className="mid outline-none"><span className="sr-only">{t(L.step)} {step} {t(L.of)} 2: </span>{t(step === 1 ? L.s1 : L.s2)}</h2><div aria-hidden className="mt-4 grid grid-cols-2 gap-2"><span className="h-1 bg-accent-fill" /><span className={`h-1 transition-colors ${step === 2 ? 'bg-accent-fill' : 'bg-line'}`} /></div></div>}
       <div hidden={!short && step !== 1} className={step === 1 && !short ? 'grid gap-6 sm:col-span-2 sm:grid-cols-2' : ''}>
         {!fixed && brief && <p className="flex flex-wrap items-center gap-x-4 sm:col-span-2"><span className="font-semibold">{t(topics[0].t)}</span><button type="button" className="min-h-11 font-semibold text-accent-text underline underline-offset-4" onClick={() => { setBrief(false); requestAnimationFrame(() => form.current?.querySelector<HTMLInputElement>('[name=topic]:checked')?.focus()); }}>{t(L.change)}</button></p>}
         {!fixed && !brief && <fieldset className="sm:col-span-2"><legend className="mb-4 text-sm font-semibold">{t(L.kind)}</legend><div className="grid gap-5">{[...groups.map((g) => ({ id: g.id as Topic['g'], t: g.t })), { id: 'with' as const, t: L.withUs }].map((g) => <div key={g.id} role="group" aria-label={t(g.t)} className="grid gap-2 md:grid-cols-[120px_1fr] md:items-baseline"><span aria-hidden className="text-sm text-soft">{t(g.t)}</span><div className="flex flex-wrap gap-2">{topics.filter((x) => x.g === g.id).map((x) => <label key={x.id} className="choice"><input type="radio" name="topic" value={x.id} checked={topic === x.id} onChange={() => { setTopic(x.id); setCat(''); setErr({}); }} className="sr-only" />{t(x.t)}</label>)}</div></div>)}</div></fieldset>}

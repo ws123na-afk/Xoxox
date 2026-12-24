@@ -1,9 +1,10 @@
 'use client';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { usePathname } from 'next/navigation';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
-import { useInView, useReduced } from './hooks';
+import { useReduced } from './hooks';
 
 /** Inertial scrolling on pointer devices, synced to ScrollTrigger. Touch keeps the native feel. */
 export function SmoothScroll() {
@@ -21,20 +22,23 @@ export function SmoothScroll() {
   return null;
 }
 
-/** Draws every .draw path inside once, when it comes into view. */
-export function DrawOnView({ children, className = '' }: { children: ReactNode; className?: string }) {
-  const ref = useRef<HTMLDivElement>(null); const seen = useInView(ref, '-60px', true);
-  return <div ref={ref} className={`reveal-draw ${seen ? 'in' : ''} ${className}`}>{children}</div>;
-}
-
-/** Lifts a section into place once, the first time it scrolls into view. Content is visible without script, and stays put under reduced motion. */
+/** Lifts a section into place once, the first time it scrolls into view. A section that holds ruled rows brings its heading and rows in one after another instead. Content is visible without script, and stays put under reduced motion. */
 export function Reveal({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const el = ref.current; if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches || el.getBoundingClientRect().top < innerHeight) return;
-    el.classList.add('rv-wait'); const show = () => { el.classList.add('rv'); el.classList.remove('rv-wait'); io.disconnect(); };
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting || e.boundingClientRect.top < 0) show(); }, { rootMargin: '0px 0px -8% 0px' });
-    io.observe(el); el.addEventListener('focusin', show, { once: true }); return () => { io.disconnect(); el.removeEventListener('focusin', show); el.classList.remove('rv-wait'); };
+    const el = ref.current; if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const rows = el.querySelectorAll('li.border-b, dl > div, tbody > tr'); const items = [...(rows.length > 2 ? el.querySelectorAll<HTMLElement>('h2, li.border-b, dl > div, tbody > tr') : [el])].filter((n) => n.getBoundingClientRect().top >= innerHeight);
+    const show = (n: HTMLElement, i: number) => { n.style.setProperty('--late', `${Math.min(i, 6) * 0.06}s`); n.classList.add('rv'); n.classList.remove('rv-wait'); io.unobserve(n); };
+    const io = new IntersectionObserver((all) => all.filter((e) => e.isIntersecting || e.boundingClientRect.top < 0).forEach((e, i) => show(e.target as HTMLElement, i)), { rootMargin: '0px 0px -8% 0px' });
+    items.forEach((n) => { n.classList.add('rv-wait'); io.observe(n); }); const all = () => items.forEach((n) => show(n, 0)); el.addEventListener('focusin', all, { once: true });
+    return () => { io.disconnect(); el.removeEventListener('focusin', all); items.forEach((n) => n.classList.remove('rv-wait')); };
   }, []);
   return <div ref={ref}>{children}</div>;
+}
+
+/** Parts two halves, like the logo, when the visitor moves to another page. Decorative: skipped on first load and under reduced motion. */
+export function Curtain() {
+  const path = usePathname(); const [seen, setSeen] = useState(path); const [n, setN] = useState(0);
+  if (path !== seen) { setSeen(path); setN(n + 1); }
+  return n ? <div key={n} aria-hidden className="curtain"><i /><i /></div> : null;
 }
