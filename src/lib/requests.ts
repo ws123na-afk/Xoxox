@@ -25,6 +25,8 @@ export async function saveRequest(e: Enquiry, hash: string, files: Stored[]): Pr
     return res[res.length - 1].results[0].reference;
   }
   return tx('system', async (q) => {
+    await q('select pg_advisory_xact_lock(hashtext($1))', [hash]); // requests sent at the same moment are counted one after another
+    if ((await q<{ n: number }>("select count(*)::int n from public.enquiries where ip_hash=$1 and created_at > now() - interval '1 hour'", [hash]))[0].n >= LIMIT) throw new Error('rate');
     const [row] = await q<{ id: string; reference: string }>(`insert into public.enquiries (${cols.join(',')}, ip_hash) values (${cols.map((_, i) => `$${i + 1}`).join(',')}, $${cols.length + 1}) returning id, reference`, [...values, hash]);
     for (const f of files) await q("insert into public.files (name, mime, size, path, folder, enquiry_id) values ($1,$2,$3,$4,'enquiry',$5)", [f.name, f.mime, f.size, f.path, row.id]); return row.reference;
   });

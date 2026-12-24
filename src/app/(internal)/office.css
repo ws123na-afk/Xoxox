@@ -1,0 +1,145 @@
+/* The dashboard in the owners' colours: white panels on a cool page, navy for the sidebar and the lead panel, blue for actions, teal for what is confirmed. */
+.office {
+  --bg:#eef2f7; --surface:#ffffff; --raised:#e3eaf3; --line:#d3dce7; --line-strong:#75839a;
+  --ink:#0b192f; --soft:#4d5a70; --metal:#56637a; --accent:#0077ff; --accent-fill:#0067df; --accent-text:#005dcc;
+  --todo:#7397c4; --done:#008478; --going:#2f86ee; --check:#0b192f; --empty:#dfe6ef;
+  --font-latin:'Geist Variable',system-ui,sans-serif; --font-head:'Sora Variable','Geist Variable',sans-serif;
+}
+.office[data-theme=dark] {
+  --bg:#0b192f; --surface:#13243f; --raised:#1c3152; --line:#263b5c; --line-strong:#7487a6;
+  --ink:#f5f7fa; --soft:#aab7cb; --metal:#93a4bd; --accent:#0077ff; --accent-fill:#0067df; --accent-text:#68b1ff;
+  --todo:#5f7fae; --done:#00b8a9; --going:#68b1ff; --check:#ffffff; --empty:#263b5c;
+}
+.office .night {
+  --bg:#0e3566; --surface:#17427a; --raised:#1f4d89; --line:#2c578f; --line-strong:#8fa9cc;
+  --ink:#f5f7fa; --soft:#c6d3e6; --metal:#a9bcd6; --accent:#0077ff; --accent-fill:#0067df; --accent-text:#8cc4ff;
+  --todo:#4a75ad; --done:#00b8a9; --going:#8cc4ff; --empty:#2c578f;
+}
+.office h1 {font-weight:640;letter-spacing:-.04em}
+.office h2 {font-weight:620}
+.office :is(.btn,.field input,.field select,.field textarea) {border-radius:4px}
+.office .field :is(input,select,textarea) {background:var(--surface)}
+.office .btn-sec {background:var(--surface)}
+.office .night .btn-sec {background:transparent}
+.office .night :focus-visible {outline-color:#fff}
+.num {font-family:var(--font-head);font-weight:620;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+
+/* filters */
+.chip {display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:4px;background:var(--surface);color:var(--soft);font-size:15px;white-space:nowrap;transition:background-color .2s var(--ease),border-color .2s var(--ease),color .2s var(--ease)}
+.chip:hover {color:var(--ink);border-color:var(--line-strong)}
+.chip:is([aria-current],[aria-pressed=true]) {background:var(--accent-fill);border-color:var(--accent-fill);color:#fff;font-weight:600}
+
+/* on a phone the filters stay on one line and slide sideways */
+@media(max-width:767px){.chips {flex-wrap:nowrap!important;overflow-x:auto;margin-inline:-16px;padding:4px 16px;scrollbar-width:none}}
+
+/* tables sit on their own white sheet */
+.office .sheet {border:1px solid var(--line);border-radius:4px;background:var(--surface);overflow-x:auto}
+.office .sheet .tbl :is(th,td):first-child {padding-inline-start:20px}
+.office .sheet .tbl th {padding-block:14px;color:var(--soft);border-bottom-color:var(--line)}
+.office .sheet .tbl tbody tr:last-child td {border-bottom:0}
+.office .tbl tbody tr:hover {background:color-mix(in srgb,var(--accent) 7%,var(--surface))}
+@media(max-width:767px){.office .sheet .tbl tr {padding:16px 20px}.office .sheet .tbl td:first-child {padding-inline-start:0}.office .sheet .tbl tbody tr:first-child {border-top:0}}
+
+/* sidebar: the page you are on carries the point of the logo's arrow */
+.side {background:var(--bg);color:var(--ink)}
+.side-bar {display:block;height:6px;margin-block-start:10px;border-radius:3px;background:var(--empty);overflow:hidden}
+.side-bar i {display:block;height:100%;background:var(--done);transform-origin:0 50%;transition:transform .9s var(--ease)}
+.side-link {position:relative;isolation:isolate;display:flex;min-height:44px;align-items:center;justify-content:space-between;gap:8px;padding:0 22px 0 12px;font-size:15.5px;color:var(--soft);transition:color .2s var(--ease)}
+.side-link:before {content:'';position:absolute;z-index:-1;inset:0;background:var(--accent-fill);clip-path:polygon(0 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,0 100%);transform:scaleX(0);transform-origin:0 50%;transition:transform .3s var(--ease)}
+.side-link:hover {color:var(--ink)}
+.side-link[aria-current] {color:#fff;font-weight:600}
+.side-link[aria-current]:before {transform:none}
+.side-link b {min-width:24px;padding:0 7px;border-radius:12px;background:var(--done);color:#0b192f;font-size:13px;line-height:22px;text-align:center;font-variant-numeric:tabular-nums}
+@media(min-width:1024px){.side-link {min-height:40px}}
+/* wide screens show every group; a phone opens one at a time, starting with the page you are on */
+.side-group summary {display:flex;align-items:center;justify-content:space-between;min-height:48px;padding-inline:12px;border-block-start:1px solid var(--line);font-size:16px;cursor:pointer}
+.menu-n {display:inline-block;min-width:24px;margin-inline-start:10px;padding:0 7px;border-radius:12px;background:var(--done);color:#0b192f;font-size:13px;line-height:22px;text-align:center}
+.side-me {display:none;align-items:center;justify-content:space-between;gap:8px;border-block-start:1px solid var(--line);padding-block-start:12px;font-size:15px}
+nav[data-open]+.side-me {display:flex}
+@media(min-width:1024px){
+  .side-me {display:flex;padding-inline:12px}
+  .side-group {margin-block-start:24px}.side-group::details-content {content-visibility:visible;display:block;height:auto}
+  .side-group summary {min-height:0;margin-block-end:4px;border:0;font-size:14px;color:var(--soft);list-style:none;pointer-events:none}.side-group summary::-webkit-details-marker {display:none}.side-group summary .menu-n {display:none}
+}
+
+/* The two halves of the logo. --gap runs from 1 (apart) to 0 (they meet and form the X). */
+.join {display:block;overflow:visible}
+.join>* {transition:transform .9s var(--ease)}
+.join-l {transform:translateX(calc(11.43px - var(--gap)*var(--reach,34px)))}
+.join-r {transform:translateX(calc(-11.43px + var(--gap)*var(--reach,34px)))}
+.join-c {transform-origin:60px 60px;transform:scale(min(1,var(--gap)*4))}
+
+/* one block for every required item */
+.segs {display:flex;gap:3px;height:14px}
+.segs i {flex:1;min-width:3px;border-radius:2px;background:var(--empty);box-shadow:inset 0 0 0 1px var(--line-strong)}
+:is(.k-completed,.k-review,.k-in_progress,.k-waiting,.k-blocked) {box-shadow:none!important}
+.k-completed {background:var(--done)!important}
+.k-review {background:var(--check)!important}
+.k-in_progress,.k-waiting {background:var(--going)!important}
+.k-blocked {background:var(--bad)!important}
+.k-not_required {background:var(--empty)!important}
+@media print {.tl-bar,.tl-now,.segs i,.key i,.lead,.chip {print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+.key {display:flex;flex-wrap:wrap;gap:6px 20px;font-size:15px;color:var(--soft)}
+.key span {display:inline-flex;align-items:center;gap:8px}
+.key i {width:14px;height:14px;border-radius:2px;background:var(--empty);box-shadow:inset 0 0 0 1px var(--line-strong)}
+
+/* the lead panel of a page, in the brand blue with the logo in white and navy, as on the website */
+.office :is(.lead,.door) {--bg:#0067df;--soft:#fff;--line-strong:#ffffffa6;--logo-start:#fff;--logo-end:#0b192f;--logo-core:#fff}
+.office .lead .btn-pri {background:#fff;color:#0b192f}
+.office .lead .btn-pri:hover {background:#dbe9fb}
+.office .lead .btn-sec:hover {border-color:#fff;background:#0b192f26}
+
+/* roadmap timeline */
+.tl {--name:minmax(230px,330px)}
+.tl-row,.tl-head {display:grid;grid-template-columns:var(--name) minmax(0,1fr);column-gap:20px;align-items:center;padding-inline:20px}
+.tl-head {position:sticky;top:0;z-index:3;min-height:52px;background:var(--surface);border-block-end:1px solid var(--line);font-size:14px;color:var(--soft)}
+.tl-weeks {display:grid;grid-template-columns:7fr 7fr 7fr 9fr}
+.tl-weeks span {padding-inline-start:8px;border-inline-start:1px solid var(--line)}
+.tl-weeks [data-now] {color:var(--accent-text);font-weight:650}
+.tl h2 {padding:22px 20px 8px;font-size:17px}
+.tl-row {min-height:44px;scroll-margin-block:60px 8px;transition:background-color .2s var(--ease)}
+.tl-row:is(:hover,:focus-visible,[data-rel]) {background:color-mix(in srgb,var(--accent) 8%,var(--surface))}
+.tl-row:focus-visible {outline-offset:-2px}
+.tl-name {display:flex;padding-block:8px;justify-content:space-between;gap:12px;font-size:15px;line-height:1.35}
+.tl-name em {font-style:normal;font-size:14px;color:var(--accent-text);white-space:nowrap}
+.tl-track {position:relative;height:100%;min-height:44px;background:linear-gradient(90deg,var(--line) 1px,transparent 1px) 0 0/calc(100%/30*7) 100%}
+.tl-bar {position:absolute;inset-block:calc(50% - 10px) auto;height:20px;inset-inline-start:calc((var(--a) - 1)/30*100%);width:calc((var(--b) - var(--a) + 1)/30*100%);min-width:10px;border-radius:2px;background:var(--todo);clip-path:polygon(0 0,calc(100% - 7px) 0,100% 50%,calc(100% - 7px) 100%,0 100%);transition:opacity .2s var(--ease)}
+.tl[data-pick] .tl-row:not([data-rel]):not([data-on]) .tl-bar {opacity:.3}
+.tl-bar[data-on] {clip-path:none}
+.tl-now {position:absolute;z-index:1;inset-block:0;inset-inline-start:calc((var(--d) - .5)/30*100%);width:2px;background:var(--bad)}
+.tl-late {position:absolute;inset-inline-end:0;inset-block-start:calc(50% - 11px);font-size:14px;color:var(--soft)}
+@media(max-width:899px){
+  .tl-row {grid-template-columns:minmax(0,1fr);padding-block:12px 4px;border-block-end:1px solid var(--line)}
+  .tl-head {grid-template-columns:minmax(0,1fr)}.tl-head>span:first-child {display:none}
+  .tl-name {padding-block:0}.tl-track {height:26px;min-height:26px}.tl-bar {inset-block:6px auto;height:14px}.tl-late {inset-block-start:2px}
+}
+
+/* sign in */
+.door {position:relative;overflow:hidden;display:grid;place-items:center;min-height:34svh;padding:32px}
+.door .join {width:min(46%,420px)}
+
+/* motion: each one shows a change. Everything is still when the visitor asks for less motion. */
+@media screen and (prefers-reduced-motion:no-preference){
+  .office main>* {animation:arrive .4s var(--ease) backwards}
+  .office main>:nth-child(2) {animation-delay:50ms}.office main>:nth-child(3) {animation-delay:100ms}.office main>:nth-child(n+4) {animation-delay:150ms}
+  .lead .join-l,.door .join-l {animation:come-l 1.1s var(--ease) backwards}
+  .lead .join-r,.door .join-r {animation:come-r 1.1s var(--ease) backwards}
+  .segs i {animation:grow .35s var(--ease) calc(var(--i)*25ms + .15s) backwards;transform-origin:50% 100%}
+  .tl-bar {animation:draw .5s var(--ease) calc(min(var(--i),24)*22ms) backwards}
+}
+@keyframes arrive {from {opacity:0;transform:translateY(14px)}}
+@keyframes come-l {from {opacity:0;transform:translateX(-90px)}}
+@keyframes come-r {from {opacity:0;transform:translateX(90px)}}
+@keyframes grow {from {transform:scaleY(0)}}
+@keyframes draw {from {transform:translateX(-24px);opacity:0}}
+
+
+/* paper is white, whatever the theme on screen */
+@media print {
+  .office[data-theme=dark] {
+  --bg:#eef2f7; --surface:#ffffff; --raised:#e3eaf3; --line:#d3dce7; --line-strong:#75839a;
+  --ink:#0b192f; --soft:#4d5a70; --metal:#56637a; --accent:#0077ff; --accent-fill:#0067df; --accent-text:#005dcc;
+  --todo:#7397c4; --done:#008478; --going:#2f86ee; --check:#0b192f; --empty:#dfe6ef;
+  --good:#17693f; --warn:#7d5200; --bad:#b3261e; --logo-ink:#0b192f; --logo-core:#0b192f; color-scheme:light;
+  }
+}

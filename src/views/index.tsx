@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { Suspense, type ReactNode } from 'react';
 import { Check } from '@phosphor-icons/react/dist/ssr';
 import { about, home, products, ui, company } from '@/content/site';
-import { serviceBySlug, services, activities, divisionById, kindFor, groups, photos, type Figure } from '@/content/services';
+import { serviceBySlug, services, activities, divisionById, kindFor, areaOf, photos, type Figure } from '@/content/services';
 import { legal, reviewed, draftNote } from '@/content/legal';
 import { T, tr, type Locale } from '@/lib/i18n';
 import type { Kind } from '@/lib/enquiry';
@@ -11,11 +11,11 @@ import { Film } from '@/components/Film';
 import { Assurances } from '@/components/Assurances';
 import { Faq, FinalCta } from '@/components/Landing';
 import { HowTracks } from '@/components/HowTracks';
-import { ActivityBoard } from '@/components/ActivityBoard';
+import { Coverage } from '@/components/Coverage';
+import { Advisor } from '@/components/Advisor';
 import { ActivityBands, ActivityRow, Siblings } from '@/components/ActivityBands';
 import { FigureArt } from '@/components/Figures';
 import { NumberSearch } from '@/components/NumberSearch';
-import { DivisionIndex } from '@/components/DivisionIndex';
 import { DataPlate, Grades, WhereNumber } from '@/components/WhereNumber';
 import { Reveal } from '@/components/Motion';
 import { Tagline } from '@/components/Tagline';
@@ -24,12 +24,16 @@ import { EnquiryForm } from '@/components/EnquiryForm';
 import { PartFinder, PartSearch } from '@/components/PartFinder';
 import { IndustryBoard } from '@/components/IndustryBoard';
 import { PartnerForm } from '@/components/PartnerForm';
+import { Ld, org, Trail } from '@/components/Ld';
+import { guideBySlug, guideFor, guides, updated } from '@/content/guides';
+import { seo } from '@/content/seo';
+import { Halves } from '@/components/Halves';
 import { ContactLines } from '@/components/Footer';
 
 type P = { locale: Locale };
 /** The dark opening shared by every inner page: a photograph of the goods, or an arrow edge of the logo holding the page's drawing (the logo itself when there is none). */
-const Hero = ({ h, p, figure, photo, crumbs, children }: { h: string; p?: string; figure?: Figure; photo?: string; crumbs?: ReactNode; children?: ReactNode }) => (
-  <header className={`night redraw hero ${photo ? 'hero-photo' : ''}`}>{photo && <div aria-hidden className="film-pic" style={{ backgroundImage: `url(/${photo}.webp)` }} />}
+const Hero = ({ h, p, figure, photo, low, crumbs, children }: { h: string; p?: string; figure?: Figure; photo?: string; low?: boolean; crumbs?: ReactNode; children?: ReactNode }) => (
+  <header className={`night redraw hero ${photo ? 'hero-photo' : ''} ${low ? 'hero-low' : ''}`}>{photo && <div aria-hidden className="film-pic" style={{ backgroundImage: `url(/${photo}.webp)` }} />}
     <div className="shell hero-copy"><div>{crumbs}<h1 className="mega max-w-[16ch]"><Rise>{h}</Rise></h1>{p && <p className="mt-6 max-w-[36ch] text-xl text-soft">{p}</p>}{children && <div className="mt-8">{children}</div>}</div></div>
     {!photo && <div aria-hidden className="hero-edge">{figure ? <FigureArt id={figure} className="w-full" /> : <svg viewBox="-6 6 132 108" fill="none" strokeWidth="20"><polyline points="4,18 36,60 4,102" stroke="#fff" /><polyline points="116,18 84,60 116,102" stroke="#0b192f" /><polygon points="60,52 68,60 60,68 52,60" fill="#fff" /></svg>}</div>}</header>
 );
@@ -47,47 +51,50 @@ export function HomeView({ locale }: P) {
   return <>
     <Film locale={locale} />
     <Assurances locale={locale} />
-    <section className="shell py-16 md:py-24"><ActivityBoard locale={locale} /></section>
-    <section className="bg-surface"><div className="shell py-16 md:py-24"><Reveal><HowTracks locale={locale} /></Reveal></div></section>
+    <section className="shell py-16 md:py-24"><Coverage locale={locale} /></section>
+    <section className="bg-surface"><HowTracks locale={locale} /></section>
+    <section className="shell py-16 md:py-24"><Advisor locale={locale} /></section>
     <section className="band night"><i aria-hidden /><i aria-hidden /><div className="shell"><Tagline text={tr(home.brandline, locale)} /><p className="mt-6 text-center text-xl text-soft">{tr(ui.tagline, locale)}</p></div></section>
-    <Section><h2 className="big">{tr(home.mapH, locale)}</h2><p className="mb-10 mt-4 max-w-[60ch] text-lg text-soft">{tr(home.mapP, locale)}</p><GulfMap locale={locale} /></Section>
+    <section className="night bg-bg text-ink"><div className="shell py-16 md:py-28"><h2 className="big">{tr(home.mapH, locale)}</h2><p className="mb-10 mt-4 max-w-[60ch] text-lg text-soft">{tr(home.mapP, locale)}</p><GulfMap locale={locale} /></div></section>
     <Section><Faq locale={locale} /></Section>
     <FinalCta locale={locale} />
   </>;
 }
 const whereH = T('Where to find the number', 'أين تجد الرقم');
 
-export function DivisionsView({ locale }: P) { return <><Hero h={tr(home.divisionsH, locale)} p={tr(T('Ten activities in three groups. Each page lists what we do and what to send us.', 'عشرة أنشطة في ثلاث مجموعات. توضح كل صفحة ما نقدمه وما ترسله لنا.'), locale)} /><div className="shell pb-8 pt-8"><Reveal><ActivityBands locale={locale} /></Reveal></div>
-  <section className="bg-surface"><div className="shell py-16 md:py-24"><Reveal><h2 className="big mb-10">{tr(T('The divisions behind them', 'الأقسام التي تنفذها'), locale)}</h2><DivisionIndex locale={locale} /></Reveal></div></section><div className="pt-16" /><Closing locale={locale} /></>; }
+export function DivisionsView({ locale }: P) { return <><Hero h={tr(home.divisionsH, locale)} p={tr(T('Four things companies come to us for. Pick yours.', 'أربعة أسباب تأتي بالشركات إلينا. اختر ما يناسبك.'), locale)} /><ActivityBands locale={locale} /><Closing locale={locale} /></>; }
 
 export function DivisionView({ locale, id }: P & { id: string }) {
   const d = divisionById(id)!; const own = services.filter((s) => s.division === id);
   const figure: Figure = id === 'technology' ? 'code' : own[0].figure; const tech = id === 'technology';
-  return <><Hero h={tr(d.name, locale)} p={tr(d.p, locale)} figure={figure} photo={photos[id]} />
+  return <><Trail locale={locale} items={[['/divisions', home.divisionsH], [`/divisions/${id}`, d.name]]} /><Hero h={tr(d.name, locale)} p={tr(d.p, locale)} figure={figure} photo={photos[id]} />
     <div className="shell py-12 md:py-16">{own.length > 1 ? <ul>{own.map((s) => <ActivityRow key={s.slug} locale={locale} s={s} />)}</ul>
       : own.map((s) => <div key={s.slug} className="grid gap-x-16 gap-y-6 lg:grid-cols-[1fr_1.4fr]"><div><h2 className="big">{tr(s.t, locale)}</h2><p className="mt-4 max-w-[42ch] text-lg text-soft">{tr(s.lead, locale)}</p><Link className="btn btn-pri mt-8" href={`/${locale}/services/${s.slug}`}>{tr(T('What to send us', 'ما ترسله لنا'), locale)}</Link></div><ul className="border-t border-line-strong">{s.does.map((x) => <li key={x.en} className="border-b border-line py-5 text-xl font-medium">{tr(x, locale)}</li>)}</ul></div>)}</div>
     <Closing locale={locale} work={tech} /></>;
 }
 
 export function ServiceView({ locale, slug }: P & { slug: string }) {
-  const s = serviceBySlug(slug)!; const d = divisionById(s.division)!; const physical = s.division === 'automotive' || s.division === 'industrial'; const g = groups.find((x) => x.id === s.group);
-  return <>
-    <Hero h={tr(s.t, locale)} p={tr(s.lead, locale)} figure={s.figure} photo={photos[slug]} crumbs={<nav aria-label={tr(T('You are here', 'موقعك في الموقع'), locale)} className="mb-3 flex flex-wrap items-center gap-x-3 text-soft"><Link className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-ink" href={`/${locale}/divisions${g ? `#${g.id}` : ''}`}>{tr(g ? g.t : home.divisionsH, locale)}</Link><span aria-hidden>/</span><Link className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-ink" href={`/${locale}/divisions/${d.id}`}>{tr(d.name, locale)}</Link></nav>}>
+  const s = serviceBySlug(slug)!; const d = divisionById(s.division)!; const physical = s.division === 'automotive' || s.division === 'industrial'; const g = areaOf(slug); const help = (guideFor[slug] ?? []).map((x) => guideBySlug(x)!);
+  return <><Trail locale={locale} items={[['/divisions', home.divisionsH], [`/services/${slug}`, s.t]]} />{s.open && <Ld data={{ '@type': 'Service', name: tr(s.t, locale), description: tr(seo[`/services/${slug}`]?.d ?? s.lead, locale), url: `${company.url}/${locale}/services/${slug}`, areaServed: { '@type': 'Country', name: 'United Arab Emirates' }, provider: { '@id': org['@id'] } }} />}
+    <Hero h={tr(s.t, locale)} p={tr(s.lead, locale)} figure={s.figure} photo={photos[slug]} crumbs={<nav aria-label={tr(T('You are here', 'موقعك في الموقع'), locale)} className="mb-3 flex flex-wrap items-center gap-x-3 text-soft"><Link className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-ink" href={`/${locale}/divisions#${g.id}`}>{tr(g.t, locale)}</Link><span aria-hidden>/</span><Link className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-ink" href={`/${locale}/divisions/${d.id}`}>{tr(d.name, locale)}</Link></nav>}>
       {physical ? <NumberSearch locale={locale} id="service-number" /> : <a href="#request" className="btn btn-pri">{tr(s.open ? ui.quote : ui.later, locale)}</a>}</Hero>
     <div className="shell grid gap-x-16 gap-y-12 py-16 lg:grid-cols-[1.5fr_1fr] md:py-24"><div><h2 className="big mb-8">{tr(s.open ? T('What we do', 'ما نقدمه') : T('What we plan to offer', 'ما نخطط لتقديمه'), locale)}</h2><ul className="border-t border-line-strong">{s.does.map((x) => <li key={x.en} className="border-b border-line py-5 text-xl font-medium">{tr(x, locale)}</li>)}</ul>
         {s.note && <p className="mt-6 max-w-[64ch] text-soft">{tr(s.note, locale)}</p>}</div>
       <aside className="self-start rounded-2xl bg-surface p-6 md:p-8 lg:sticky lg:top-28"><h2 className="mid">{tr(T('What to send us', 'ما ترسله لنا'), locale)}</h2><ul className="mt-6 grid gap-4">{s.send.map((x) => <li key={x.en} className="flex gap-3"><Check size={20} weight="bold" className="mt-0.5 shrink-0 text-accent-text" aria-hidden />{tr(x, locale)}</li>)}</ul><a href="#request" className="btn btn-sec mt-8 w-full">{tr(s.open ? T('Start your request', 'ابدأ طلبك') : ui.later, locale)}</a></aside></div>
+    {slug === 'it-consultancy' && <section className="shell pb-16 md:pb-24"><Advisor locale={locale} /></section>}
     {physical && <><Section><h2 className="big mb-6">{tr(gradesH, locale)}</h2><Grades locale={locale} /></Section></>}
     {slug === 'software-licensing-saas' && <Section><Products locale={locale} /></Section>}
+    {!!help.length && <section className="shell pb-16 md:pb-24"><h2 className="big mb-8">{tr(T('Before you order', 'قبل أن تطلب'), locale)}</h2><GuideRows locale={locale} list={help} /></section>}
     <section id="request" className="shell pb-16 pt-8 md:py-24"><h2 className="big mb-8">{tr(s.open ? ui.quote : ui.later, locale)}</h2><Form locale={locale} fixed={kindFor(s)} service={s.slug} /></section>
-    <section className="shell pb-16 md:pb-24"><h2 className="big mb-8">{tr(T('Other activities', 'أنشطة أخرى'), locale)}</h2><Siblings locale={locale} of={s} /></section>
+    <section className="shell pb-16 md:pb-24"><h2 className="big mb-8">{tr(T('You may also need', 'قد تحتاج أيضاً'), locale)}</h2><Siblings locale={locale} of={s} /></section>
   </>;
 }
 
 export function PartsView({ locale }: P) {
-  return <><Hero photo="gear" h={tr(ui.parts, locale)} p={tr(T('Search a number, or find the category and see what we need to quote it.', 'ابحث برقم، أو اختر الفئة واعرف ما نحتاجه لتسعيرها.'), locale)}><Suspense fallback={<div className="h-16" />}><PartSearch locale={locale} /></Suspense></Hero><div className="shell py-16 md:py-20"><Suspense fallback={<div className="min-h-[900px]" />}><PartFinder locale={locale} /></Suspense></div>
+  return <><Hero photo="gear" h={tr(ui.parts, locale)} p={tr(T('Search a number, or find the category and see what we need to quote it.', 'ابحث برقم، أو اختر الفئة واعرف ما نحتاجه لتسعيرها.'), locale)}><Suspense fallback={<div className="h-16" />}><PartSearch locale={locale} /></Suspense></Hero><div className="shell py-16 md:py-20"><PartFinder locale={locale} /></div>
     <section className="bg-surface"><div className="shell py-16 md:py-24"><Order locale={locale} /></div></section>
     <Section><h2 className="big mb-6">{tr(gradesH, locale)}</h2><Grades locale={locale} /></Section>
+    <section className="shell pb-16 md:pb-24"><h2 className="big mb-8">{tr(ui.guides, locale)}</h2><GuideRows locale={locale} list={guides} /></section>
     <Closing locale={locale} /></>;
 }
 function Products({ locale }: P) {
@@ -102,25 +109,41 @@ export function IndustriesView({ locale }: P) {
   return <><Hero h={tr(T('Parts and software by industry', 'القطع والبرمجيات حسب القطاع'), locale)} p={tr(T('Find your line of work, then go straight to the activity that serves it.', 'اختر مجال عملك وانتقل مباشرة إلى النشاط الذي يخدمه.'), locale)} /><div className="shell py-16 md:py-24"><IndustryBoard locale={locale} /></div><Closing locale={locale} /></>;
 }
 export function AboutView({ locale }: P) {
-  return <><Hero h={tr(about.h, locale)} p={tr(about.p, locale)} /><div className="shell py-12 md:py-16"><Reveal><dl>{about.blocks.map((b) => <div key={b.t.en} className="grid gap-x-12 gap-y-2 border-b border-line py-8 last:border-0 md:grid-cols-[1fr_2fr]"><dt className="mid font-semibold">{tr(b.t, locale)}</dt><dd className="max-w-[60ch] text-xl text-soft">{tr(b.p, locale)}</dd></div>)}</dl></Reveal></div>
+  return <><Hero h={tr(about.h, locale)} p={tr(about.p, locale)} /><Halves locale={locale} /><div className="shell py-12 md:py-20"><Reveal><dl className="grid gap-x-12 gap-y-10 md:grid-cols-3">{about.blocks.map((b) => <div key={b.t.en}><dt className="mid font-semibold">{tr(b.t, locale)}</dt><dd className="mt-3 text-lg text-soft">{tr(b.p, locale)}</dd></div>)}</dl></Reveal></div>
     <section className="bg-surface"><div className="shell grid gap-x-12 gap-y-6 py-16 md:grid-cols-[1fr_2fr] md:py-20"><h2 className="big">{tr(about.rulesH, locale)}</h2><ol className="border-t border-line-strong">{about.rules.map((r) => <li key={r.en} className="border-b border-line py-6 text-lg">{tr(r, locale)}</li>)}</ol></div></section>
-    <Section><h2 className="big mb-10">{tr(home.mapH, locale)}</h2><GulfMap locale={locale} /></Section></>;
+    <section className="night bg-bg text-ink"><div className="shell py-16 md:py-28"><h2 className="big mb-10">{tr(home.mapH, locale)}</h2><GulfMap locale={locale} /></div></section></>;
 }
 export function PartnersView({ locale }: P) {
   const b = [
     { id: 'supplier', t: T('Become a supplier', 'سجّل كمورّد'), p: T('We ask every supplier for a trade licence, bank details in the company name, and proof of where genuine parts come from. One of us prepares the file and another verifies it.', 'نطلب من كل مورّد رخصة تجارية وحساباً بنكياً باسم الشركة وإثبات مصدر القطع الأصلية. يُعد أحدنا الملف ويتحقق منه آخر.') },
-    { id: 'distributor', t: T('Representation and distribution', 'التمثيل والتوزيع'), p: T('Manufacturers looking for Gulf representation and local companies that want to distribute both start here. Terms are written before any introduction.', 'للمصنّعين الباحثين عن تمثيل في الخليج والشركات المحلية الراغبة في التوزيع. تُكتب الشروط قبل تعريف الأطراف ببعضها.') },
+    { id: 'distributor', t: T('I make products and want Gulf buyers, or I want to distribute', 'أصنع منتجات وأبحث عن مشترين في الخليج، أو أرغب في التوزيع'), p: T('Manufacturers looking for Gulf representation and local companies that want to distribute both start here. Terms are written before any introduction.', 'للمصنّعين الباحثين عن تمثيل في الخليج والشركات المحلية الراغبة في التوزيع. تُكتب الشروط قبل تعريف الأطراف ببعضها.') },
   ] as const;
-  return <><Hero figure="broker" h={tr(T('Supply or represent', 'التوريد والتمثيل التجاري'), locale)} p={tr(T('For companies that sell to us and makers that want a route into the Gulf.', 'للشركات التي تورّد لنا، وللمصنّعين الباحثين عن طريق إلى أسواق الخليج.'), locale)} /><div className="shell py-16 md:py-24"><Suspense fallback={<div className="min-h-[900px]" />}><PartnerForm locale={locale} options={b} /></Suspense></div></>;
+  return <><Hero low figure="broker" h={tr(T('Supply or represent', 'التوريد والتمثيل التجاري'), locale)} p={tr(T('For companies that sell to us and makers that want a route into the Gulf.', 'للشركات التي تورّد لنا، وللمصنّعين الباحثين عن طريق إلى أسواق الخليج.'), locale)} /><div className="shell py-16 md:py-24"><PartnerForm locale={locale} options={b} /></div></>;
 }
 export function QuoteView({ locale }: P) {
-  return <><Hero h={tr(ui.quote, locale)} p={tr(T('The exact part number gets the fastest answer. A clear photo of the part and its data plate is the next best thing.', 'رقم القطعة الدقيق يسرّع الرد. وإن لم يتوفر فأرسل صورة واضحة للقطعة ولوحة بياناتها.'), locale)} /><div className="shell grid gap-12 py-16 lg:grid-cols-[1fr_1.7fr] md:py-24"><div className="hidden lg:block"><div className="sticky top-28"><DataPlate locale={locale} /></div></div><Form locale={locale} /></div></>;
+  return <div className="shell quote-page"><div className="lg:sticky lg:top-28 lg:self-start"><h1 className="mega"><Rise>{tr(ui.quote, locale)}</Rise></h1><p className="mt-4 max-w-[36ch] text-lg text-soft md:text-xl">{tr(T('Tell us what you need. For parts, a number or a clear photo helps most.', 'أخبرنا بما تحتاجه. وللقطع، يفيدنا الرقم أو صورة واضحة.'), locale)}</p><div className="quote-plate mt-10 hidden lg:block"><DataPlate locale={locale} /></div></div><Form locale={locale} /></div>;
 }
 export function ContactView({ locale }: P) {
   const has = company.email || company.phone || company.address;
-  return <><Hero h={tr(ui.contact, locale)} p={tr(T('Write to us here and one of the founders will answer.', 'اكتب لنا هنا وسيرد عليك أحد المؤسسين.'), locale)} /><div className="shell grid gap-12 py-16 lg:grid-cols-[1fr_1.7fr] md:py-24"><div>{has && <div className="mb-8 text-lg"><ContactLines locale={locale} /></div>}
+  return <><Hero low h={tr(ui.contact, locale)} p={tr(T('Write to us here and one of the founders will answer.', 'اكتب لنا هنا وسيرد عليك أحد المؤسسين.'), locale)} /><div className="shell grid gap-12 py-16 lg:grid-cols-[1fr_1.7fr] md:py-24"><div>{has && <div className="mb-8 text-lg"><ContactLines locale={locale} /></div>}
     <ul className="border-t border-line-strong">{[[ui.quote, 'quote'], [T('Supply or represent', 'التوريد والتمثيل التجاري'), 'partners']].map(([t, h]) => <li key={h as string} className="border-b border-line"><Link className="flex min-h-14 items-center text-lg font-semibold hover:text-accent-text" href={`/${locale}/${h as string}`}>{tr(t as { en: string; ar: string }, locale)}</Link></li>)}</ul></div><Form locale={locale} fixed="general" /></div></>;
 }
 export function LegalView({ locale, id }: P & { id: keyof typeof legal }) {
   const d = legal[id]; return <article className="shell max-w-[860px]! pb-24 pt-32 md:pt-40"><h1 className="mega grad">{tr(d.t, locale)}</h1>{!reviewed && <p className="mt-8 border border-warn p-4 text-warn">{tr(draftNote, locale)}</p>}{d.s.map((s) => <section key={s.t.en} className="mt-12"><h2 className="mid">{tr(s.t, locale)}</h2><p className="mt-3 text-lg text-soft">{tr(s.p, locale)}</p></section>)}</article>;
+}
+
+function GuideRows({ locale, list }: P & { list: typeof guides }) {
+  return <ul className="border-t border-line-strong">{list.map((g) => <li key={g.slug} className="border-b border-line"><Link className="act-row grid gap-x-16 gap-y-2 py-7 md:grid-cols-[1fr_1.2fr]" href={`/${locale}/guides/${g.slug}`}><span className="act-name text-2xl font-semibold leading-snug tracking-tight">{tr(g.t, locale)}</span><span className="max-w-[56ch] text-lg text-soft">{tr(g.lead, locale)}</span></Link></li>)}</ul>;
+}
+export function GuidesView({ locale }: P) {
+  return <><Trail locale={locale} items={[['/guides', ui.guides]]} /><Hero photo="turbo" h={tr(T('Buy the right part the first time', 'اشترِ القطعة الصحيحة من المرة الأولى'), locale)} p={tr(T('Short, practical guides for workshops, fleets and importers.', 'أدلة قصيرة وعملية للورش والأساطيل والمستوردين.'), locale)} /><div className="shell py-12 md:py-20"><Reveal><GuideRows locale={locale} list={guides} /></Reveal></div><Closing locale={locale} /></>;
+}
+export function GuideView({ locale, slug }: P & { slug: string }) {
+  const g = guideBySlug(slug)!; const url = `${company.url}/${locale}/guides/${slug}`;
+  return <article><Trail locale={locale} items={[['/guides', ui.guides], [`/guides/${slug}`, g.t]]} /><Ld data={{ '@type': 'Article', headline: tr(g.t, locale), description: tr(g.lead, locale), inLanguage: locale, datePublished: updated, dateModified: updated, image: `${company.url}/og.jpg`, mainEntityOfPage: url, author: { '@id': org['@id'] }, publisher: { '@id': org['@id'] } }} />
+    <header className="shell pb-10 pt-32 md:pb-16 md:pt-44"><nav aria-label={tr(T('You are here', 'موقعك في الموقع'), locale)} className="mb-3 text-soft"><Link className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-ink" href={`/${locale}/guides`}>{tr(ui.guides, locale)}</Link></nav><h1 className="mega max-w-[20ch]"><Rise>{tr(g.t, locale)}</Rise></h1><p className="mt-6 max-w-[48ch] text-xl text-soft">{tr(g.lead, locale)}</p></header>
+    <div className="shell grid gap-x-16 gap-y-12 pb-20 lg:grid-cols-[1.7fr_1fr] md:pb-28"><div className="border-t border-line-strong">{g.parts.map((x) => <section key={x.h.en} className="border-b border-line py-8 md:py-10"><h2 className="mid font-semibold">{tr(x.h, locale)}</h2>{x.p && <p className="mt-3 max-w-[62ch] text-lg leading-relaxed">{tr(x.p, locale)}</p>}{x.li && <ul className="mt-4 grid max-w-[62ch] gap-3 text-lg">{x.li.map((y) => <li key={y.en} className="flex gap-3"><Check size={20} weight="bold" className="mt-1 shrink-0 text-accent-text" aria-hidden />{tr(y, locale)}</li>)}</ul>}</section>)}
+      {g.sources && <p className="mt-6 text-soft">{tr(T('Sources', 'المصادر'), locale)}: {g.sources.map((x, i) => <span key={x.u}>{i > 0 && ', '}<a className="underline underline-offset-4 hover:text-ink" href={x.u} rel="noopener">{x.t}</a></span>)}</p>}</div>
+      <aside className="self-start lg:sticky lg:top-28"><div className="answer !min-h-0"><p className="first !mt-0">{tr(T('Rather have us check it?', 'تفضّل أن نتحقق نحن؟'), locale)}</p><p>{tr(T('Send the number or a photo. The quotation is free.', 'أرسل الرقم أو صورة. عرض السعر مجاني.'), locale)}</p><Link className="btn btn-pri" href={`/${locale}/${g.to}`}>{tr(g.go, locale)}</Link></div>
+        <h2 className="mb-2 mt-10 text-lg">{tr(T('More guides', 'أدلة أخرى'), locale)}</h2><ul>{guides.filter((x) => x.slug !== slug).map((x) => <li key={x.slug} className="border-b border-line"><Link className="flex min-h-12 items-center py-3 font-semibold hover:text-accent-text" href={`/${locale}/guides/${x.slug}`}>{tr(x.t, locale)}</Link></li>)}</ul></aside></div></article>;
 }

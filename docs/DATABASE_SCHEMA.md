@@ -6,6 +6,7 @@
 - **Supply:** suppliers, products (view `catalogue` is the only public read), purchase_orders
 - **Money:** ledger, contributions
 - **Company:** compliance, risks, files, audit_log
+- **Establishment (`0004_establishment.sql`):** setup_items, setup_dependencies, setup_confirmations. `files.setup_id` links a document to its item, `settings.setup_starts` is day 1 of the 30-day roadmap
 
 Every working table has id, created_by, created_at, updated_at, archived_at. Nothing can be deleted by the app.
 **Still to add from the brief:** manufacturers and equipment compatibility as separate tables, inventory movements, sales orders, shipments, invoices, brokerage commissions, warranty claims, support tickets, customer and supplier logins.

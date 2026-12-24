@@ -6,6 +6,7 @@ import { cache } from 'react';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { createServerClient } from '@supabase/ssr';
+import { SESSION } from './session';
 import { isLocal, LOCAL_USERS, tx, type Q } from './db';
 
 export type Member = { id: string; seat: 'A' | 'B' | 'C' | null; role: 'shareholder' | 'staff'; display_name: string; user: string };
@@ -17,7 +18,7 @@ const sign = (s: string) => createHmac('sha256', secret()).update(s).digest('hex
 
 export async function supabase() {
   const jar = await cookies();
-  return createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, { cookies: { getAll: () => jar.getAll(), setAll: (all) => { try { all.forEach(({ name, value, options }) => jar.set(name, value, options)); } catch { /* read-only in a page render; proxy.ts refreshes instead */ } } } });
+  return createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, { cookieOptions: SESSION, cookies: { getAll: () => jar.getAll(), setAll: (all) => { try { all.forEach(({ name, value, options }) => jar.set(name, value, options)); } catch { /* read-only in a page render; proxy.ts refreshes instead */ } } } });
 }
 export async function localSignIn(seat: string) {
   if (!isLocal || !(seat in LOCAL_USERS)) throw new Error('Local sign-in is disabled');
@@ -31,7 +32,13 @@ async function userId(): Promise<string | null> {
     const a = Buffer.from(mac), b = Buffer.from(sign(seat)); return a.length === b.length && timingSafeEqual(a, b) ? LOCAL_USERS[seat as 'A'] : null;
   }
   if (!signInReady) return null;
-  const { data } = await (await supabase()).auth.getUser(); return data.user?.id ?? null; // verified with the auth server, not read from the cookie
+  const sb = await supabase(); const { data } = await sb.auth.getUser(); if (!data.user) return null; // verified with the auth server, not read from the cookie
+  const { data: level } = await sb.auth.mfa.getAuthenticatorAssuranceLevel(); return level?.currentLevel === 'aal2' ? data.user.id : null; // a password alone opens nothing
+}
+/** Which second step a person with a correct password still has to do: enter a code, or set up the app first. */
+export async function secondStep(): Promise<'code' | 'setup' | null> {
+  if (isLocal || !signInReady) return null; const sb = await supabase(); const { data } = await sb.auth.getUser(); if (!data.user) return null;
+  const { data: level } = await sb.auth.mfa.getAuthenticatorAssuranceLevel(); if (!level || level.currentLevel === 'aal2') return null; return level.nextLevel === 'aal2' ? 'code' : 'setup';
 }
 export const currentMember = cache(async (): Promise<Member | null> => {
   const u = await userId(); if (!u) return null;

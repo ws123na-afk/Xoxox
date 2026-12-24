@@ -25,7 +25,7 @@ export const divisions: { id: DivisionId; name: TT; line: TT; p: TT }[] = [
 export const services: Service[] = [
   { group: 'services', official: 'Information Technology Consultancy', slug: 'it-consultancy', division: 'technology', figure: 'consult', open: true, t: T('IT consultancy', 'استشارات تقنية المعلومات'),
     lead: T('A clear look at your systems before you spend on new ones.', 'نظرة واضحة على أنظمتك قبل أن تنفق على أنظمة جديدة.'),
-    does: [T('Review of the systems, data and licences you have', 'مراجعة الأنظمة والبيانات والتراخيص لديك'), T('Requirements and scope written so suppliers can quote on them', 'كتابة المتطلبات والنطاق ليتمكن المورّدون من التسعير'), T('Software selection and comparison', 'اختيار البرامج ومقارنتها'), T('Cloud, backup and access planning', 'تخطيط السحابة والنسخ الاحتياطي والصلاحيات')],
+    does: [T('Review of the systems, data and licences you have', 'مراجعة الأنظمة والبيانات والتراخيص لديك'), T('Requirements and scope written so suppliers can quote on them', 'كتابة المتطلبات والنطاق ليتمكن المورّدون من التسعير'), T('Software selection and comparison', 'اختيار البرامج ومقارنتها'), T('Cloud, backup and access planning', 'تخطيط السحابة والنسخ الاحتياطي والصلاحيات'), T('Checking quotations you received from software suppliers', 'مراجعة عروض الأسعار التي وصلتك من مورّدي البرمجيات'), T('A reporting plan: which numbers you need, and where they come from', 'خطة تقارير: الأرقام التي تحتاجها ومصدر كل منها'), T('Finding the first tasks worth giving to AI', 'تحديد أول المهام التي تستحق الذكاء الاصطناعي')],
     send: [T('A list of the systems you use', 'قائمة بالأنظمة التي تستخدمها'), T('What slows your team down', 'ما الذي يبطئ فريقك'), T('The decision you need to make, and by when', 'القرار المطلوب وموعده')],
     note: T('You receive written findings that you can take to any supplier.', 'تستلم نتائج مكتوبة يمكنك تقديمها لأي مورّد.') },
   { group: 'services', official: 'Artificial Intelligence Developing Services', slug: 'ai-development', division: 'technology', figure: 'ai', open: true, t: T('AI development', 'تطوير الذكاء الاصطناعي'),
@@ -90,9 +90,20 @@ export const services: Service[] = [
     note: T('Planned for a later phase. We will not hold customer money without the licence for it.', 'مخطط لمرحلة لاحقة. لن نحتفظ بأموال العملاء دون الترخيص اللازم.') },
 ];
 export const serviceBySlug = (s: string) => services.find((x) => x.slug === s);
+/** A division page earns its place in search only when it gathers more than one open service. */
+export const inSearch = (id: string) => services.filter((s) => s.division === id && s.open).length > 1;
 export const divisionById = (s: string) => divisions.find((x) => x.id === s);
 /** The ten activities on the licence application, in the order visitors see them. Everything else in `services` is a page that sits under one of these. */
 export const activities = ['heavy-machinery-spare-parts', 'automotive-spare-parts', 'electronic-devices', 'it-consultancy', 'ai-development', 'software-licensing-saas', 'website-development', 'specialized-design', 'commercial-brokerage', 'e-commerce'].map((s) => serviceBySlug(s)!);
+/** What visitors see: four needs instead of the licence list. Every page belongs to exactly one. */
+export const areas: { id: string; t: TT; p: TT; photo?: string; s: string[] }[] = [
+  { id: 'parts', t: T('Parts for vehicles and machines', 'قطع للمركبات والمعدات'), p: T('Send the number or a photo of the data plate. We check the fit before we quote.', 'أرسل الرقم أو صورة لوحة البيانات. نتحقق من التوافق قبل التسعير.'), photo: 'gear', s: ['heavy-machinery-spare-parts', 'automotive-spare-parts'] },
+  { id: 'devices', t: T('Devices in quantity', 'أجهزة بالكميات'), p: T('Scanners, displays, controllers and diagnostic tools, priced by model and quantity.', 'قارئات وشاشات ووحدات تحكم وأجهزة فحص، نسعّرها حسب الموديل والكمية.'), photo: 'gps', s: ['electronic-devices', 'gps-tpms-iot'] },
+  { id: 'systems', t: T('Consultancy, software and design', 'استشارات وبرمجيات وتصميم'), p: T('We find what slows you down, then plan, design and build the fix.', 'نحدد ما يبطئ عملك، ثم نخطط الحل ونصممه ونبنيه.'), s: ['it-consultancy', 'ai-development', 'software-development', 'software-licensing-saas', 'website-development', 'mobile-app-development', 'specialized-design'] },
+  { id: 'sourcing', t: T('Suppliers and buyers', 'المورّدون والمشترون'), p: T('Looking for a maker, or a way into the Gulf? We introduce both sides on written terms.', 'تبحث عن مصنّع أو عن طريق إلى الخليج؟ نعرّف الطرفين بشروط مكتوبة.'), s: ['commercial-brokerage', 'e-commerce', 'online-marketplace'] },
+];
+export const areaOf = (slug: string) => areas.find((a) => a.s.includes(slug))!;
+export const inArea = (id: string) => areas.find((a) => a.id === id)!.s.map((x) => serviceBySlug(x)!);
 export const inGroup = (g: Group) => activities.filter((a) => a.group === g);
 const kindOf: Partial<Record<string, Kind>> = { 'it-consultancy': 'consulting', 'ai-development': 'ai', 'specialized-design': 'design', 'electronic-devices': 'electronics' };
 /** The label a request carries in the dashboard. */
