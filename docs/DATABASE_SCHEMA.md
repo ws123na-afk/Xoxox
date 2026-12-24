@@ -1,0 +1,11 @@
+# Database schema
+`0001_core.sql` tables and access, `0002_rules.sql` business rules, `0003_seats.sql` one settings row and three seats. Planning data sits in the ignored `private/` folder.
+- **People:** members, settings
+- **Work:** tasks, task_dependencies, phases, decisions, votes, meetings, projects, comments
+- **Customers:** enquiries, customers, opportunities, quotations, subscriptions, campaigns
+- **Supply:** suppliers, products (view `catalogue` is the only public read), purchase_orders
+- **Money:** ledger, contributions
+- **Company:** compliance, risks, files, audit_log
+
+Every working table has id, created_by, created_at, updated_at, archived_at. Nothing can be deleted by the app.
+**Still to add from the brief:** manufacturers and equipment compatibility as separate tables, inventory movements, sales orders, shipments, invoices, brokerage commissions, warranty claims, support tickets, customer and supplier logins.

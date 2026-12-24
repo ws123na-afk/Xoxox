@@ -1,0 +1,8 @@
+node_modules
+.next
+.data
+.env*
+!.env.example
+preview/dist
+*.tsbuildinfo
+private
