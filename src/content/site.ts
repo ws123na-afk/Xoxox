@@ -46,7 +46,7 @@ export const home = {
 };
 
 export const markets = [
-  { id: 'ae', name: T('United Arab Emirates', 'الإمارات العربية المتحدة'), status: 'home', note: T('Company registration in Ajman Free Zone is being completed.', 'يجري استكمال تسجيل الشركة في المنطقة الحرة بعجمان.') },
+  { id: 'ae', name: T('United Arab Emirates', 'الإمارات العربية المتحدة'), status: 'home', note: T('Licensed in Ajman Free Zone.', 'شركة مرخصة في المنطقة الحرة بعجمان.') },
   { id: 'sa', name: T('Saudi Arabia', 'المملكة العربية السعودية'), status: 'next', note: T('Next market, through compliant local partners. No office there yet.', 'السوق التالي عبر شركاء محليين ملتزمين بالأنظمة. لا يوجد مكتب هناك بعد.') },
   { id: 'om', name: T('Oman', 'عُمان'), status: 'planned', note: T('Planned after Saudi Arabia.', 'مخطط له بعد السعودية.') },
   { id: 'qa', name: T('Qatar', 'قطر'), status: 'planned', note: T('Planned after Saudi Arabia.', 'مخطط له بعد السعودية.') },
@@ -59,7 +59,7 @@ export const products = [
   { id: 'tyre-pulse', name: 'Tyre Pulse', k: T('Fleet and tyre management', 'إدارة الأسطول والإطارات'), p: T('Tyre stock, fitment history, cost per kilometre and failure patterns, by vehicle and by site.', 'مخزون الإطارات وسجل التركيب وتكلفة الكيلومتر وأنماط الأعطال، لكل مركبة وموقع.'), who: T('For fleets, ready mix producers and workshops', 'للأساطيل ومصانع الخرسانة الجاهزة والورش') },
   { id: 'easyvoicequote', name: 'EasyVoiceQuote', k: T('Quotations', 'عروض الأسعار'), p: T('Describe the job out loud and get a structured quotation to check and send.', 'صف العمل بصوتك واحصل على عرض سعر منظّم لمراجعته وإرساله.'), who: T('For contractors and service teams', 'للمقاولين وفرق الخدمة') },
   { id: 'loadpulse', name: 'LoadPulse', k: T('Transport marketplace', 'سوق النقل'), p: T('Matches verified transporters with loads. In preparation, with a pilot planned.', 'يربط الناقلين الموثّقين بالحمولات. قيد الإعداد مع مرحلة تجريبية مخططة.'), who: T('For shippers and transporters', 'للشاحنين والناقلين') },
-  { id: 'anum360-os', name: 'ANUM360 OS', k: T('Business management', 'إدارة الأعمال'), p: T('Sales, stock, customers and daily operations in one system.', 'المبيعات والمخزون والعملاء والعمليات اليومية في نظام واحد.'), who: T('For small and mid sized businesses', 'للشركات الصغيرة والمتوسطة') },
+  { id: 'anum360-os', name: 'ANUM360 OS', k: T('Business management', 'إدارة الأعمال'), p: T('Sales, stock, customers and daily operations in one system. In preparation.', 'المبيعات والمخزون والعملاء والعمليات اليومية في نظام واحد. قيد الإعداد.'), who: T('For small and mid sized businesses', 'للشركات الصغيرة والمتوسطة') },
 ];
 
 export const industries = [
@@ -73,7 +73,7 @@ export const industries = [
 
 export const about = {
   h: T('One company for the parts and the software.', 'شركة واحدة للقطع والبرمجيات.'),
-  p: T('OMNEX Gulf Solutions is a founder run company being established in Ajman Free Zone. It joins two things that usually sit in different companies: trading in parts and devices, and the consultancy, design and software that run the work around them.', 'أومنيكس الخليج للحلول شركة يديرها مؤسسوها ويجري تأسيسها في المنطقة الحرة بعجمان. تجمع بين أمرين يوجدان عادة في شركتين مختلفتين: تجارة القطع والأجهزة، والاستشارات والتصميم والبرمجيات التي تدير العمل من حولها.'),
+  p: T('OMNEX Gulf Solutions is a founder run company licensed in Ajman Free Zone. It joins two things that usually sit in different companies: trading in parts and devices, and the consultancy, design and software that run the work around them.', 'أومنيكس الخليج للحلول شركة يديرها مؤسسوها وهي مرخصة في المنطقة الحرة بعجمان. تجمع بين أمرين يوجدان عادة في شركتين مختلفتين: تجارة القطع والأجهزة، والاستشارات والتصميم والبرمجيات التي تدير العمل من حولها.'),
   blocks: [
     { t: T('Vision', 'الرؤية'), p: T('A Gulf company that fleets and industrial operators rely on for the part, the data and the software behind it.', 'شركة خليجية تعتمد عليها الأساطيل والمشغّلون الصناعيون في القطعة والبيانات والبرنامج.') },
     { t: T('Mission', 'الرسالة'), p: T('Source confirmed orders carefully, build software that earns its fee, and put every promise in writing.', 'نورّد الطلبات المؤكدة بعناية، ونبني برمجيات تستحق رسومها، ونكتب كل وعد نقطعه.') },

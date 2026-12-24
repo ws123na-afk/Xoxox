@@ -52,7 +52,7 @@ export const services: Service[] = [
     send: [T('Your logo and current site, if any', 'شعارك وموقعك الحالي إن وجد'), T('The three things a visitor should do', 'ثلاثة أمور تريد من الزائر فعلها'), T('Two or three sites you like', 'موقعان أو ثلاثة تعجبك')] },
   { group: 'services', official: 'Software publishing', slug: 'software-licensing-saas', division: 'technology', figure: 'saas', open: true, t: T('Software publishing and SaaS', 'نشر البرمجيات وخدمات SaaS'),
     lead: T('Subscribe to our software and have it set up with your data.', 'اشترك في برمجياتنا ونهيّئها لك ببياناتك.'),
-    does: [T('Tyre Pulse, EasyVoiceQuote and ANUM360 OS', 'Tyre Pulse وEasyVoiceQuote وANUM360 OS'), T('Monthly or annual licences', 'تراخيص شهرية أو سنوية'), T('Data migration, setup and training', 'نقل البيانات والتهيئة والتدريب'), T('Private or white label deployment', 'تشغيل خاص أو بعلامتك التجارية')],
+    does: [T('Tyre Pulse and EasyVoiceQuote', 'Tyre Pulse وEasyVoiceQuote'), T('Monthly or annual licences', 'تراخيص شهرية أو سنوية'), T('Data migration, setup and training', 'نقل البيانات والتهيئة والتدريب'), T('Private or white label deployment', 'تشغيل خاص أو بعلامتك التجارية')],
     send: [T('Number of vehicles, sites or users', 'عدد المركبات أو المواقع أو المستخدمين'), T('How you record it now', 'طريقة التسجيل الحالية'), T('When you want to start', 'موعد البدء المطلوب')],
     note: T('Migration, integration, training and support are quoted separately.', 'يُسعَّر نقل البيانات والربط والتدريب والدعم كلٌّ على حدة.') },
   { group: 'trade', official: 'Wholesale of Electronic Devices Trading For Specializations', slug: 'electronic-devices', division: 'connect', figure: 'chip', open: true, t: T('Electronic devices wholesale', 'تجارة الأجهزة الإلكترونية بالجملة'),
