@@ -7,7 +7,7 @@ import { bySlug, parse } from '@/lib/resources';
 import { drop, put } from '@/lib/storage';
 import { MAX_BYTES, sniff } from '@/lib/enquiry';
 
-export type State = { error?: string; ok?: string } | null;
+export type State = { error?: string; ok?: string; field?: string } | null;
 const ID = /^[0-9a-f-]{36}$/;
 async function run(fn: () => Promise<void>, ok: string): Promise<State> { try { await fn(); } catch (e) { if ((e as { digest?: string })?.digest?.startsWith('NEXT_')) throw e; return { error: friendly(e) }; } revalidatePath('/dashboard', 'layout'); return { ok }; }
 
@@ -15,13 +15,29 @@ export async function signInAction(_: State, fd: FormData): Promise<State> {
   if (isLocal) { await localSignIn(String(fd.get('seat'))); redirect('/dashboard'); }
   if (!signInReady) return { error: 'The dashboard is not connected on this site yet.' };
   const { error } = await (await supabase()).auth.signInWithPassword({ email: String(fd.get('email') ?? ''), password: String(fd.get('password') ?? '') });
-  if (error) return { error: 'The email or password is not correct.' }; redirect('/dashboard');
+  if (error) return { error: 'The email or password is not correct.' }; redirect('/login');
+}
+/** Second step. With no `factor` the code belongs to the app this person already set up. */
+export async function codeAction(_: State, fd: FormData): Promise<State> {
+  const code = String(fd.get('code') ?? '').replace(/\s/g, ''); if (!/^\d{6}$/.test(code)) return { error: 'Enter the 6 digits from your app.' };
+  const mfa = (await supabase()).auth.mfa; const { data } = await mfa.listFactors(); const given = String(fd.get('factor') ?? '');
+  const factor = data?.totp[0]?.id ?? (data?.all.some((f) => f.id === given) ? given : null); if (!factor) return { error: 'Sign in again, then set up your app.' };
+  const { error } = await mfa.challengeAndVerify({ factorId: factor, code }); if (error) return { error: 'That code did not work. Wait for the next one and try again.' }; redirect('/dashboard');
+}
+/** The service sends the picture as unescaped SVG, which a browser cuts off at the first #. */
+const svgUrl = (s: string) => `data:image/svg+xml,${encodeURIComponent(s.slice(s.indexOf('<svg')))}`;
+export type Enrol = { error?: string; factor?: string; qr?: string; secret?: string } | null;
+export async function enrolAction(_: Enrol): Promise<Enrol> {
+  if (isLocal || !signInReady) return { error: 'Not available here.' }; const mfa = (await supabase()).auth.mfa; const { data } = await mfa.listFactors(); if (data?.totp.length) return { error: 'An app is already set up for this account. Reload the page and enter its code.' };
+  for (const f of data?.all ?? []) await mfa.unenroll({ factorId: f.id }); // unfinished attempts only
+  const { data: made, error } = await mfa.enroll({ factorType: 'totp', friendlyName: 'Dashboard', issuer: 'OMNEX' }); if (error || !made) return { error: 'It could not be started. Sign in again and retry.' };
+  return { factor: made.id, qr: svgUrl(made.totp.qr_code), secret: made.totp.secret };
 }
 export async function signOutAction() { await signOut(); redirect('/login'); }
 
 export async function saveAction(slug: string, id: string | null, _: State, fd: FormData): Promise<State> {
   const r = bySlug(slug); if (!r || (id && !ID.test(id)) || (!id && r.noCreate)) return { error: 'Unknown record.' };
-  const { values, error } = parse(r, fd, !!id); if (error) return { error }; const k = Object.keys(values), v = Object.values(values); let made = '';
+  const { values, error, field } = parse(r, fd, !!id); if (error) return { error, field }; const k = Object.keys(values), v = Object.values(values); let made = '';
   const res = await run(() => asMember(async (q) => {
     if (id) { const rows = await q(`update public.${r.table} set ${k.map((c, i) => `${c}=$${i + 1}`).join(', ')} where id=$${k.length + 1} returning id`, [...v, id]); if (!rows.length) throw { code: '42501' }; }
     else made = (await q<{ id: string }>(`insert into public.${r.table} (${k.join(', ')}) values (${k.map((_, i) => `$${i + 1}`).join(', ')}) returning id`, v))[0].id;

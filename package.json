@@ -7,9 +7,9 @@
     "node": ">=20.9.0"
   },
   "scripts": {
-    "dev": "OMNEX_LOCAL=1 next dev",
+    "dev": "OMNEX_LOCAL=1 next dev -H 127.0.0.1",
     "build": "next build",
-    "start:local": "OMNEX_LOCAL=1 next start",
+    "start:local": "OMNEX_LOCAL=1 next start -H 127.0.0.1",
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test": "node --import tsx --test tests/*.test.ts",

@@ -19,8 +19,9 @@ const config: NextConfig = {
         ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
         : 'http://localhost:3000'),
   },
+  outputFileTracingExcludes: { '/*': ['./.data/**', './private/**', './.env*'] },
   serverExternalPackages: ['@electric-sql/pglite', 'postgres'],
-  experimental: { serverActions: { bodySizeLimit: '12mb' } },
+  experimental: { globalNotFound: true, serverActions: { bodySizeLimit: '12mb' } },
   async headers() {
     return [
       { source: '/:path*', headers: security },

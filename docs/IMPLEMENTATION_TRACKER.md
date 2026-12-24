@@ -1,5 +1,11 @@
 # Implementation tracker
 Last updated 25 December 2026.
+- Second five agent review (customers, motion, dashboard, security, search). New scroll-led sections, all driven by `src/components/Scrub.tsx`: "What we do" is four full panels that open over each other, About shows the two sides of the company closing like the logo, "How it works" is a stage that changes with the scroll, the industries picture follows the row being read (and now shows on phones), the Gulf map pulls back from the Emirates.
+- Request form, changed in existing code: opens at the top of its page, browser Back returns to the first step, typed text survives links, reloads and a language change (this tab only, removed after sending), blank requests are refused for every topic, a wrong file is named at once, an address the server would refuse is caught before sending, the confirmation says what happens next. Software and app development can now be chosen, the advisor carries the chosen problem over, partners give their country.
+- Security, `0005_controls.sql` with tests: a cancelled order is final, orders move one step at a time, only the preparer edits a contribution, order or proposal, raising the spending limit needs a vote by all three and covers purchase orders, a decision is spent once, editing a verified supplier sends it back, uploaded files cannot be swapped, staff accounts do not see money, files or history. Limit changes are written to the history.
+- Sign-in: a password alone opens nothing, every account needs a code from an authenticator app. Tested against a stand-in for Supabase, not the real service. Session cookies are hidden from scripts. The local seat picker answers only on this computer and never on a host.
+- Dashboard, changed in existing code: errors appear beside the field and choices stay after a failed save, "Waiting for me" and "Assigned to me" filters, "Prepare quotation" from a request, useful empty pages, a phone menu that opens one group at a time, parts form in groups, renewal reminders use their own number of days.
+- Search: part categories are in the page itself, planned services and single-service divisions stay out of search, four new guides, a page for wrong addresses in both languages.
 - Colour and motion pass. Dashboard: brand colours and type (`src/app/(internal)/office.css`), deep blue sidebar with setup progress, blue lead panel on the overview and readiness pages, new sign-in screen. The two halves of the logo move closer as setup items are confirmed and meet at 100%. Each area shows one block per item. The roadmap opens as a timeline with a filter by person, and pointing at an item marks what it waits for; the earlier table is still there under "Table".
 - Website: near black sections are now deep blue, photographs sit in the same blue, the four coverage panels each have their own brand colour and open along an arrow edge while scrolling. Teal is now also used for the suppliers panel.
 - Fixed in existing code: the header turned invisible over white while leaving an inner page opening, calendar shading was the wrong way round, the profit table was cut on phones, the status buttons sat below everything else on a record, plan bars that run past day 30 now say so.
@@ -42,7 +48,7 @@ Last updated 25 December 2026.
 - Supabase sign-in, Supabase storage, Resend email: need real accounts
 - Lighthouse scores on a real host and phone
 ## Not built
-- Two-factor enrolment and password reset screens
+- Password reset and lost phone screens (an owner resets these in Supabase for now)
 - Customer and supplier portals, RFQ tracking, tickets, warranty claims
 - Sales orders, shipments, invoices, quotation PDFs
 - Automatic reminder emails (reminders show on the overview and calendar)

@@ -7,7 +7,8 @@ export type Q = <T = Record<string, unknown>>(sql: string, params?: unknown[]) =
 export type Actor = { user: string } | 'anon' | 'system';
 type Driver = { tx<T>(actor: Actor, fn: (q: Q) => Promise<T>): Promise<T> };
 
-export const isLocal = process.env.OMNEX_LOCAL === '1' && !process.env.DATABASE_URL;
+/** The seat picker needs no password, so it can never switch on where the site is hosted. */
+export const isLocal = process.env.OMNEX_LOCAL === '1' && !process.env.DATABASE_URL && !process.env.VERCEL && !process.env.OMNEX_HOST;
 export const LOCAL_USERS = { A: '00000000-0000-4000-8000-00000000000a', B: '00000000-0000-4000-8000-00000000000b', C: '00000000-0000-4000-8000-00000000000c' } as const;
 
 async function enter(q: Q, a: Actor) {

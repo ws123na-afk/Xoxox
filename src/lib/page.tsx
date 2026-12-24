@@ -4,6 +4,8 @@ import { tr } from './i18n';
 import { seo } from '@/content/seo';
 type X = { en: string; ar: string };
 export type LP = { params: Promise<{ locale: Locale }> };
+/** For pages about something we do not offer yet, or that only repeat another page: open to visitors, left out of search results. */
+export const quiet: Metadata = { robots: { index: false, follow: true } };
 /** Title, description, canonical and language alternates for one page. */
 export function meta(locale: Locale, path: string, t: X, d: X, extra: Metadata = {}): Metadata {
   if (seo[path]) ({ t, d } = seo[path]); // written for search; the arguments are the fallback

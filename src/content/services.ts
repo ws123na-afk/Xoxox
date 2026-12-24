@@ -90,6 +90,8 @@ export const services: Service[] = [
     note: T('Planned for a later phase. We will not hold customer money without the licence for it.', 'مخطط لمرحلة لاحقة. لن نحتفظ بأموال العملاء دون الترخيص اللازم.') },
 ];
 export const serviceBySlug = (s: string) => services.find((x) => x.slug === s);
+/** A division page earns its place in search only when it gathers more than one open service. */
+export const inSearch = (id: string) => services.filter((s) => s.division === id && s.open).length > 1;
 export const divisionById = (s: string) => divisions.find((x) => x.id === s);
 /** The ten activities on the licence application, in the order visitors see them. Everything else in `services` is a page that sits under one of these. */
 export const activities = ['heavy-machinery-spare-parts', 'automotive-spare-parts', 'electronic-devices', 'it-consultancy', 'ai-development', 'software-licensing-saas', 'website-development', 'specialized-design', 'commercial-brokerage', 'e-commerce'].map((s) => serviceBySlug(s)!);

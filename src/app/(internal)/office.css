@@ -51,6 +51,16 @@
 .side-link[aria-current]:before {transform:none}
 .side-link b {min-width:24px;padding:0 7px;border-radius:12px;background:var(--done);color:#0b192f;font-size:13px;line-height:22px;text-align:center;font-variant-numeric:tabular-nums}
 @media(min-width:1024px){.side-link {min-height:40px}}
+/* wide screens show every group; a phone opens one at a time, starting with the page you are on */
+.side-group summary {display:flex;align-items:center;justify-content:space-between;min-height:48px;padding-inline:12px;border-block-start:1px solid var(--line);font-size:16px;cursor:pointer}
+.menu-n {display:inline-block;min-width:24px;margin-inline-start:10px;padding:0 7px;border-radius:12px;background:var(--done);color:#0b192f;font-size:13px;line-height:22px;text-align:center}
+.side-me {display:none;align-items:center;justify-content:space-between;gap:8px;border-block-start:1px solid var(--line);padding-block-start:12px;font-size:15px}
+nav[data-open]+.side-me {display:flex}
+@media(min-width:1024px){
+  .side-me {display:flex;padding-inline:12px}
+  .side-group {margin-block-start:24px}.side-group::details-content {content-visibility:visible;display:block;height:auto}
+  .side-group summary {min-height:0;margin-block-end:4px;border:0;font-size:14px;color:var(--soft);list-style:none;pointer-events:none}.side-group summary::-webkit-details-marker {display:none}.side-group summary .menu-n {display:none}
+}
 
 /* The two halves of the logo. --gap runs from 1 (apart) to 0 (they meet and form the X). */
 .join {display:block;overflow:visible}

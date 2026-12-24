@@ -12,7 +12,7 @@ async function as<T = Record<string, unknown>>(who: Who, sql: string, p: unknown
 const one = async (w: Who, s: string, p: unknown[] = []) => (await as<{ id: string; status: string }>(w, s, p))[0];
 const fails = (p: Promise<unknown>, re: RegExp) => assert.rejects(p, re);
 before(async () => {
-  for (const f of ['local/00_supabase_shim', 'migrations/0001_core', 'migrations/0002_rules', 'migrations/0003_seats', 'migrations/0004_establishment']) await db.exec(readFileSync(`supabase/${f}.sql`, 'utf8'));
+  for (const f of ['local/00_supabase_shim', 'migrations/0001_core', 'migrations/0002_rules', 'migrations/0003_seats', 'migrations/0004_establishment', 'migrations/0005_controls']) await db.exec(readFileSync(`supabase/${f}.sql`, 'utf8'));
   for (const s of ['A', 'B', 'C', 'X'] as const) { await db.query('insert into auth.users values ($1,$2)', [uid[s], `${s}@test.local`]); await db.query('update public.members set user_id=$1 where seat=$2', [uid[s], s]); }
   await db.exec("insert into public.tasks (code, title, owners, priority, due_day) values ('01','Receive licence','{C}','P0',15),('04','Open account','{C}','P0',15); insert into public.task_dependencies select a.id, b.id from public.tasks a, public.tasks b where a.code='04' and b.code='01'");
 });
@@ -20,7 +20,7 @@ before(async () => {
 test('three seats exist, and the private plan loads when it is present', async () => {
   assert.equal((await as('A', 'select 1 from members')).length, 3);
   if (!existsSync('private/plan.sql')) return; const full = new PGlite();
-  for (const f of ['supabase/local/00_supabase_shim', 'supabase/migrations/0001_core', 'supabase/migrations/0002_rules', 'supabase/migrations/0003_seats', 'supabase/migrations/0004_establishment', 'private/plan']) await full.exec(readFileSync(`${f}.sql`, 'utf8'));
+  for (const f of ['supabase/local/00_supabase_shim', 'supabase/migrations/0001_core', 'supabase/migrations/0002_rules', 'supabase/migrations/0003_seats', 'supabase/migrations/0004_establishment', 'supabase/migrations/0005_controls', 'private/plan']) await full.exec(readFileSync(`${f}.sql`, 'utf8'));
   assert.deepEqual((await full.query('select (select count(*)::int from tasks) t, (select count(*)::int from phases) p')).rows, [{ t: 32, p: 6 }]); await full.close();
 });
 test('every public table has row-level security', async () => { const r = await db.query("select relname from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and relkind='r' and not relrowsecurity"); assert.deepEqual(r.rows, []); });
@@ -106,4 +106,40 @@ test('an uploaded document counts as evidence and stays with its item', async ()
   const i = await item('C', 'Certificate'); const f = (await as<{ id: string }>('C', "insert into files(name,mime,size,path,folder,setup_id) values('cert.pdf','application/pdf',10,'setup-test','corporate',$1) returning id", [i.id]))[0]; await as('C', "update setup_items set status='review' where id=$1", [i.id]);
   await fails(as('C', 'update files set setup_id=null where id=$1', [f.id]), /stays with the item/); await fails(as('C', 'update files set archived_at=now() where id=$1', [f.id]), /stays on record/); await as('A', 'insert into setup_confirmations(item_id) values($1)', [i.id]); assert.equal((await setup(i.id)).status, 'completed');
   for (const t of ['setup_items', 'setup_dependencies', 'setup_confirmations']) assert.equal((await as('X', `select 1 from ${t}`)).length, 0, t);
+});
+
+type Row = Record<string, string>;
+const ins = async (w: Who, sql: string, p: unknown[] = []) => (await as<Row>(w, `${sql} returning *`, p))[0];
+const passed = async (category: string, amount: number) => { const d = await ins('C', `insert into decisions(title,detail,category,amount) values('Vote','x','${category}',${amount})`); for (const w of ['A', 'B', 'C'] as const) await as(w, "insert into votes(decision_id,choice) values($1,'approve')", [d.id]); return d.id; };
+const supplier = async () => { const s = await ins('B', "insert into suppliers(name,evidence) values('Checked','licence')"); await as('C', "update suppliers set verification='verified' where id=$1", [s.id]); return s.id; };
+const order = (id: string, n: string, amount = 10) => ins('B', `insert into purchase_orders(number,supplier_id,description,amount) values('${n}',$1,'x',${amount})`, [id]);
+test('a cancelled order is final and an order moves one step at a time', async () => {
+  const s = await supplier(); const a = await order(s, 'S1'); await as('B', "update purchase_orders set status='cancelled' where id=$1", [a.id]); for (const to of ['approved', 'ordered']) await fails(as('B', `update purchase_orders set status='${to}' where id=$1`, [a.id]), /closed/);
+  const b = await order(s, 'S2'); await fails(as('A', 'update purchase_orders set amount=999999 where id=$1', [b.id]), /Only the person who prepared/); await as('A', "update purchase_orders set status='approved' where id=$1", [b.id]);
+  await fails(as('B', "update purchase_orders set number='ZZ' where id=$1", [b.id]), /cannot be edited/); await fails(as('B', 'update purchase_orders set archived_at=now() where id=$1', [b.id]), /cannot be edited/); await fails(as('B', "update purchase_orders set status='received' where id=$1", [b.id]), /one step/);
+  for (const to of ['ordered', 'received', 'inspected']) await as('B', `update purchase_orders set status='${to}', inspection='ok' where id=$1`, [b.id]); await as('B', "update purchase_orders set status='delivered' where id=$1", [b.id]);
+});
+test('nobody can alter a contribution another person recorded', async () => { const c = await ins('A', "insert into contributions(seat,amount,kind) values('A',1000,'cash')"); await fails(as('B', 'update contributions set amount=1 where id=$1', [c.id]), /Only the person who recorded/); await fails(as('B', "update contributions set amount=1, status='confirmed' where id=$1", [c.id]), /Only the person who recorded/); await as('B', "update contributions set status='confirmed' where id=$1", [c.id]); });
+test('the spending limit needs all three to go up, covers orders, and each decision is spent once', async () => {
+  const limit = (w: Who, v: string) => as(w, `update settings set spend_threshold=${v}`); await limit('A', '5000'); await fails(limit('A', 'null'), /not removed/); await fails(limit('A', '900000'), /All three/); await passed('spending_limit', 6000); await fails(limit('A', '900000'), /All three/); await limit('A', '6000');
+  assert.ok((await as('B', "select 1 from audit_log where table_name='settings'")).length >= 2);
+  const s = await supplier(); const big = await order(s, 'L1', 9000); await fails(as('A', "update purchase_orders set status='approved' where id=$1", [big.id]), /agreed limit/);
+  const d = await passed('large_spend', 9000); await as('B', 'update purchase_orders set decision_id=$2 where id=$1', [big.id, d]); await as('A', "update purchase_orders set status='approved' where id=$1", [big.id]);
+  const pay = async (amount: number) => { const e = await ins('C', `insert into ledger(kind,division,category,description,amount,decision_id) values('expense','shared','other','Big',${amount},$1)`, [d]); return as('A', "update ledger set status='approved' where id=$1", [e.id]); }; await pay(9000); await fails(pay(9000), /already used/); await fails(pay(100), /already used/);
+});
+test('only the person who raised a decision edits it, and nobody after voting starts', async () => {
+  const d = await ins('A', "insert into decisions(title,detail,category) values('Cap','x','capital')"); await fails(as('B', 'update decisions set archived_at=now() where id=$1', [d.id]), /Only the person who raised/); await as('A', "update decisions set closes_on='2099-01-01' where id=$1", [d.id]);
+  await as('A', "insert into votes(decision_id,choice) values($1,'approve')", [d.id]); for (const w of ['A', 'B'] as const) await fails(as(w, "update decisions set closes_on='2020-01-01' where id=$1", [d.id]), /Voting has started/);
+});
+test('changing a verified supplier sends it back, and the editor cannot verify it', async () => {
+  const id = await supplier(); await as('C', "update suppliers set terms='new bank' where id=$1", [id]); assert.equal((await as<Row>('A', 'select verification from suppliers where id=$1', [id]))[0].verification, 'in_review');
+  await fails(as('C', "update suppliers set verification='verified' where id=$1", [id]), /another person/); await as('B', "update suppliers set verification='verified' where id=$1", [id]);
+});
+test('uploaded files cannot be swapped, and an all-three item cannot be lowered', async () => {
+  const f = await ins('A', "insert into files(name,mime,size,path,folder) values('a.pdf','application/pdf',9,'swap-test','corporate')"); await fails(as('B', "update files set path='../x' where id=$1", [f.id]), /cannot be changed/); await fails(as('A', "update files set name='b.pdf' where id=$1", [f.id]), /cannot be changed/);
+  const i = await item('A', 'Rule', 'all_three'); await fails(as('A', "update setup_items set confirm_rule='one_other' where id=$1", [i.id]), /cannot be lowered/);
+});
+test('a staff account cannot read money, files or history, or write', async () => {
+  await db.query("insert into auth.users values ('00000000-0000-4000-8000-0000000000ee','staff@test.local')"); await db.query("insert into members(user_id,role,display_name) values('00000000-0000-4000-8000-0000000000ee','staff','Staff')"); const me = uid.X; (uid as Record<string, string>).X = '00000000-0000-4000-8000-0000000000ee';
+  try { for (const t of ['ledger', 'contributions', 'files', 'audit_log']) assert.equal((await as('X', `select 1 from ${t}`)).length, 0, t); assert.ok((await as('X', 'select 1 from tasks')).length); await fails(as('X', "insert into customers(name) values('x')"), /row-level security/); } finally { (uid as Record<string, string>).X = me; }
 });

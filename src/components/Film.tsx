@@ -72,7 +72,7 @@ export function Film({ locale: l }: { locale: Locale }) {
       <div className="film-words film-open" style={{ '--n': 1 } as CSSProperties}><div className="shell"><div className="film-copy">
         <h1><Rise lines>{open.h[l]}</Rise></h1><p>{open.p[l]}</p>
         <form action={`/${l}/quote`} className="lookup"><MagnifyingGlass size={22} aria-hidden /><input name="kind" type="hidden" value="parts" /><input name="number" dir="auto" maxLength={60} aria-label={open.field[l]} placeholder={open.field[l]} /><button>{open.go[l]}</button></form>
-        <Link className="film-alt" href={`/${l}/quote?kind=general`}>{open.other[l]}</Link>
+        <Link className="film-alt" href={`/${l}/quote?activity=it-consultancy`}>{open.other[l]}</Link>
       </div></div></div>
       {chapters.map((c, i) => <div key={c.to} className={`film-words night ${c.image ? '' : 'film-plain-words'}`} style={{ '--n': i + 2 } as CSSProperties}><div className="shell"><div className="film-copy"><h2><Rise>{c.h[l]}</Rise></h2><p>{c.p[l]}</p>{!c.image && <ul className="film-list">{inArea('systems').map((x, n) => <li key={x.slug} style={{ '--i': n } as CSSProperties}><Link href={`/${l}/services/${x.slug}`}>{x.t[l]}</Link></li>)}</ul>}<Link className="route" href={`/${l}/${c.to}`}>{c.a[l]}</Link></div></div></div>)}
       <div className={`film-nav shell ${tone !== 'light' ? 'night' : ''} ${tone === 'blue' ? 'film-nav-blue' : ''}`} role="group" aria-label={T('What we supply', 'ما نقدمه')[l]}>{chapters.map((c, i) => <button key={c.to} type="button" aria-pressed={at === i + 1} onClick={() => go(i + 1)}><span>{c.tab[l]}</span></button>)}</div>
