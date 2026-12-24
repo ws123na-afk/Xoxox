@@ -1,7 +1,7 @@
 'use server';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { asMember, localSignIn, signOut, supabase } from '@/lib/auth';
+import { signInReady, asMember, localSignIn, signOut, supabase } from '@/lib/auth';
 import { friendly, isLocal } from '@/lib/db';
 import { bySlug, parse } from '@/lib/resources';
 import { drop, put } from '@/lib/storage';
@@ -13,6 +13,7 @@ async function run(fn: () => Promise<void>, ok: string): Promise<State> { try { 
 
 export async function signInAction(_: State, fd: FormData): Promise<State> {
   if (isLocal) { await localSignIn(String(fd.get('seat'))); redirect('/dashboard'); }
+  if (!signInReady) return { error: 'The dashboard is not connected on this site yet.' };
   const { error } = await (await supabase()).auth.signInWithPassword({ email: String(fd.get('email') ?? ''), password: String(fd.get('password') ?? '') });
   if (error) return { error: 'The email or password is not correct.' }; redirect('/dashboard');
 }

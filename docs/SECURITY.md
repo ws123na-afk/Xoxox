@@ -10,6 +10,6 @@
 1. Turn off public sign-up in Supabase Auth and require TOTP two-factor for the three accounts.
 2. Create a private storage bucket named `private`.
 3. In Supabase API settings remove `public` from the exposed schemas. The app does not use the REST API.
-4. Set a random `IP_HASH_SALT`. Add a Content Security Policy once the final domain and analytics are known.
+4. Set a random `IP_HASH_SALT`. Production sends a Content Security Policy that allows only this site's own address; extend it in `next.config.ts` before adding analytics or any outside script.
 5. Turn on daily backups and test one restore. The free tier may not include them.
 6. Never store bank logins, card data or passwords in the dashboard.

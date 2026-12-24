@@ -9,6 +9,8 @@ import { createServerClient } from '@supabase/ssr';
 import { isLocal, LOCAL_USERS, tx, type Q } from './db';
 
 export type Member = { id: string; seat: 'A' | 'B' | 'C' | null; role: 'shareholder' | 'staff'; display_name: string; user: string };
+/** False on a host where the dashboard's sign-in service has not been set up. */
+export const signInReady = isLocal || !!(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY && process.env.DATABASE_URL);
 const COOKIE = 'omx_local';
 function secret() { const f = path.join(process.cwd(), '.data', 'secret'); if (!existsSync(f)) { mkdirSync(path.dirname(f), { recursive: true }); writeFileSync(f, randomBytes(32).toString('hex'), { mode: 0o600 }); } return readFileSync(f, 'utf8'); }
 const sign = (s: string) => createHmac('sha256', secret()).update(s).digest('hex');
@@ -28,6 +30,7 @@ async function userId(): Promise<string | null> {
     const [seat, mac] = ((await cookies()).get(COOKIE)?.value ?? '').split('.'); if (!seat || !mac || !(seat in LOCAL_USERS)) return null;
     const a = Buffer.from(mac), b = Buffer.from(sign(seat)); return a.length === b.length && timingSafeEqual(a, b) ? LOCAL_USERS[seat as 'A'] : null;
   }
+  if (!signInReady) return null;
   const { data } = await (await supabase()).auth.getUser(); return data.user?.id ?? null; // verified with the auth server, not read from the cookie
 }
 export const currentMember = cache(async (): Promise<Member | null> => {
