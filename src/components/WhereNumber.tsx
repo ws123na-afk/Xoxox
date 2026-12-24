@@ -6,9 +6,9 @@ export function DataPlate({ locale }: { locale: Locale }) {
   const f = [['MODEL', 0], ['SERIAL NO.', 1], ['YEAR', 0], ['ENGINE NO.', 1]] as const;
   return (
     <figure>
-      <div dir="ltr" className="relative max-w-[420px] rounded-[6px] border border-[#7d8a9d] bg-[#c4cdd8] p-6 text-[#0a1322]">
-        {['start-2 top-2', 'end-2 top-2', 'start-2 bottom-2', 'end-2 bottom-2'].map((c) => <span key={c} aria-hidden className={`absolute size-3 rounded-full border border-[#5b6a80] bg-[#e6eaf0] ${c}`} />)}
-        <dl className="grid gap-2">{f.map(([k, need]) => <div key={k} className="grid grid-cols-[108px_1fr] items-center gap-3"><dt className="text-sm font-semibold">{k}</dt><dd className={`h-10 border bg-[#e6eaf0] ${need ? 'border-[3px] border-[#1668ec]' : 'border-[#7d8a9d]'}`} /></div>)}</dl>
+      <div dir="ltr" className="relative max-w-[420px] rounded-[6px] border border-[#858585] bg-[#c4cdd8] p-6 text-[#0a1322]">
+        {['start-2 top-2', 'end-2 top-2', 'start-2 bottom-2', 'end-2 bottom-2'].map((c) => <span key={c} aria-hidden className={`absolute size-3 rounded-full border border-[#5b6a80] bg-[#ececec] ${c}`} />)}
+        <dl className="grid gap-2">{f.map(([k, need]) => <div key={k} className="grid grid-cols-[108px_1fr] items-center gap-3"><dt className="text-sm font-semibold">{k}</dt><dd className={`h-10 border bg-[#ececec] ${need ? 'border-[3px] border-[#0067df]' : 'border-[#858585]'}`} /></div>)}</dl>
       </div>
       <figcaption className="mt-3 max-w-[44ch] text-sm text-soft">{tr(T('Photograph the whole plate. We need the two fields marked in blue.', 'صوّر اللوحة كاملة. نحتاج الحقلين المحددين بالأزرق.'), locale)}</figcaption>
     </figure>

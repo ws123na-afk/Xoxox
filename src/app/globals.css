@@ -4,18 +4,20 @@
 /* OMNEX tokens. Neutral white and black with OMNEX blue. Flat backgrounds only. See docs/DESIGN_SYSTEM.md */
 :root {
   --bg: #ffffff; --surface: #f5f5f5; --raised: #ebebeb; --line: #dedede; --line-strong: #858585;
-  --ink: #000000; --soft: #525252; --metal: #666666; --accent: #247bff; --accent-text: #0f57cf; --accent-fill: #1668ec;
+  --ink: #000000; --soft: #525252; --metal: #666666; --accent: #0077ff; --accent-text: #005dcc; --accent-fill: #0067df;
   --good: #17693f; --warn: #7d5200; --bad: #b3261e; --head-to: #666666;
   --font-latin: 'Manrope Variable', system-ui, sans-serif; --font-head: var(--font-latin);
   --font-arabic: 'IBM Plex Sans Arabic', 'Manrope Variable', system-ui, sans-serif;
+  --logo-start: #00b8a9; --logo-end: #0077ff; --logo-ink: #0b192f; --logo-core: #0b192f;
   --gut: 16px; --max: 1400px;
   --ease: cubic-bezier(.22, 1, .36, 1);
   color-scheme: light;
 }
 :root[data-theme='dark'], .night {
   --bg: #181818; --surface: #272727; --raised: #313131; --line: #3d3d3d; --line-strong: #858585;
-  --ink: #ffffff; --soft: #b4b4b4; --metal: #c4cdd8; --accent: #247bff; --accent-text: #85b5ff; --accent-fill: #1668ec;
+  --ink: #ffffff; --soft: #b4b4b4; --metal: #c4cdd8; --accent: #0077ff; --accent-text: #68b1ff; --accent-fill: #0067df;
   --good: #4cc38a; --warn: #f0b04a; --bad: #ff8a8a; --head-to: #9b9b9b;
+  --logo-start: #00b8a9; --logo-end: #0077ff; --logo-ink: #f5f7fa; --logo-core: #f5f7fa;
   color-scheme: dark;
 }
 :root[data-theme='dark'] { --bg: #000000; --surface: #181818; --raised: #272727; --line: #313131; }
@@ -57,12 +59,10 @@
   [dir='rtl'] :is(.mega, .big) { line-height: 1.3; } [dir='rtl'] .mid { line-height: 1.5; }
   .grad { background: linear-gradient(90deg, var(--ink), var(--head-to)) text; -webkit-background-clip: text; color: transparent; padding-block-end: .12em; margin-block-end: -.12em; }
   [dir='rtl'] .grad { background-image: linear-gradient(270deg, var(--ink), var(--head-to)); }
-  .tagline { font-size: 30px; line-height: 36px; font-weight: 600; letter-spacing: -.03em; text-wrap: balance; } .tagline span { transition: opacity .5s var(--ease); } .tagline .dim { opacity: .28; }
+  .tagline { font-size: 30px; line-height: 36px; font-weight: 600; letter-spacing: -.03em; text-wrap: balance; } .tagline span { transition: opacity .5s var(--ease); } .tagline .dim { opacity: .4; }
   @media (min-width: 768px) { .tagline { font-size: 48px; line-height: 56px; } } [dir='rtl'] .tagline { line-height: 1.45; letter-spacing: 0; }
-  .float { background: color-mix(in srgb, var(--bg) 78%, transparent); backdrop-filter: blur(20px) saturate(1.4); -webkit-backdrop-filter: blur(20px) saturate(1.4); border: 1px solid var(--line); }
-  @supports not (backdrop-filter: blur(1px)) { .float { background: var(--bg); } }
   .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 8px 16px; font-weight: 600; font-size: 16px; border-radius: 12px; border: 1px solid transparent; transition: background-color .3s var(--ease), border-color .3s var(--ease), transform .3s var(--ease); white-space: nowrap; }
-  .btn-pri { background: var(--accent-fill); color: #fff; } .btn-pri:hover { background: #0f57cf; } .btn-pri:active { background: #0c49b0; }
+  .btn-pri { background: var(--accent-fill); color: #fff; } .btn-pri:hover { background: #0054b8; } .btn-pri:active { background: #00459a; }
   .btn-sec { border-color: var(--line-strong); color: var(--ink); } .btn-sec:hover { border-color: var(--ink); } .btn-sec:active { background: var(--raised); }
   .btn:active { transform: scale(.98); }
   .btn:disabled { opacity: .55; cursor: not-allowed; }
@@ -72,8 +72,6 @@
   .field textarea { min-height: 120px; resize: vertical; }
   .field [aria-invalid='true'] { border-color: var(--bad); }
   .draw { stroke-dasharray: 1; stroke-dashoffset: 0; }
-  .js .reveal-draw:not(.in) .draw { stroke-dashoffset: 1; }
-  .reveal-draw.in .draw { transition: stroke-dashoffset .8s var(--ease); }
   /* tables: columns on wide screens, stacked rows on phones */
   .tbl { width: 100%; border-collapse: collapse; font-size: 16px; }
   .tbl th { text-align: start; font-weight: 600; font-size: 14px; padding-block: 8px; padding-inline: 0 24px; border-bottom: 1px solid var(--line-strong); white-space: nowrap; }
@@ -85,23 +83,25 @@
     .tbl td { padding: 2px 0; border: 0; } .tbl td[data-l]::before { content: attr(data-l) ': '; font-weight: 600; }
   }
 }
-@keyframes line-up { from { transform: translateY(105%); } }
-.mask-line { display: block; overflow: hidden; padding-block: .06em .14em; margin-block: -.06em -.14em; }
-.mask-line > span { display: block; animation: line-up .7s var(--ease) backwards; animation-delay: var(--d, 0s); }
 
-/* Homepage stage. Without motion (or script) the four scenes read as a normal page. */
 /* the menu floats over the page; page titles leave room for it */
 /* sections rise once when they arrive; hidden only after script has found them below the fold */
-.rv { transition: opacity .7s var(--ease), transform .7s var(--ease); } .rv-wait { opacity: 0; transform: translateY(32px); }
+.rv { transition: opacity .7s var(--ease) var(--late, 0s), transform .7s var(--ease) var(--late, 0s); } .rv-wait { opacity: 0; transform: translateY(32px); }
 @media print { .rv-wait { opacity: 1; transform: none; } }
-.stage-panel { position: relative; }
-@media (prefers-reduced-motion: no-preference) {
-  .stage { height: 340vh; }
-  .stage-pin { position: sticky; top: 0; height: 100svh; overflow: hidden; }
-  .stage-panel { position: absolute; inset: 0; display: flex; align-items: center; }
-  .stage-panel + .stage-panel { opacity: 0; visibility: hidden; }
-}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
-  .stage-panel { padding-block: 64px; } .rv-wait { opacity: 1; transform: none; }
+  .rv-wait { opacity: 1; transform: none; }
 }
+
+/* Logo. The entrance runs once and only when motion is allowed. */
+.logo-art {display:block;width:auto;height:44px;overflow:visible}
+[dir=rtl] .logo-sub {width:max-content;padding-inline-start:0!important;margin-inline-start:auto}
+.logo-sub {display:block;margin-top:6px;padding-inline-start:36.6%;font-size:12px;font-weight:500;letter-spacing:.04em;color:var(--soft);white-space:nowrap}
+@media (prefers-reduced-motion: no-preference) {
+  .logo-chev {animation:logo-chev .9s var(--ease) backwards}
+  .logo-pop {transform-origin:60px 60px;animation:logo-pop .5s var(--ease) .65s backwards}
+  .logo-letter {animation:logo-letter .7s var(--ease) backwards}
+}
+@keyframes logo-chev {from {opacity:0;transform:translateX(var(--dx))}}
+@keyframes logo-pop {0% {opacity:0;transform:scale(0)} 60% {opacity:1;transform:scale(1.5)}}
+@keyframes logo-letter {from {opacity:0;transform:translateX(-340px)}}

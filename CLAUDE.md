@@ -12,8 +12,8 @@ Public bilingual website and private company dashboard for OMNEX Gulf Solutions 
 - No shareholder names, shares or finances on public pages.
 - Payments and marketplace transactions stay off until the owners approve in writing.
 - Every public string is `T(en, ar)`. Use logical CSS (start/end), never left/right.
-- Respect reduced motion. 3D loads lazily and pauses off screen.
+- Respect reduced motion. No 3D trucks, toy models, glow or neon. Read `.claude/skills/omnex-design` before any visual change.
 - Disclose every improvement you make to existing code. Prefer free tiers. No em dashes in copy.
 
 ## Map
-`src/content` copy and catalogue structure. `src/views` page bodies. `src/components/three` 3D. `src/lib/db.ts` database access by actor. `src/lib/resources.ts` one definition per dashboard module: list, form, validation and SQL come from it. `src/app/(internal)` dashboard. `preview/` static design preview.
+`src/content` copy and catalogue structure. `src/views` page bodies. `src/components/Film.tsx` the opening film. `src/lib/db.ts` database access by actor. `src/lib/resources.ts` one definition per dashboard module: list, form, validation and SQL come from it. `src/app/(internal)` dashboard. `preview/` static design preview.

@@ -6,3 +6,6 @@ node_modules
 preview/dist
 *.tsbuildinfo
 private
+.open-next/
+.wrangler/
+.dev.vars*
