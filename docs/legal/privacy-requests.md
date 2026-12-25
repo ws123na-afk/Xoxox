@@ -35,3 +35,16 @@ For requests from a person about their own personal data: access, a copy (includ
 3. Delete the dashboard copy, the alert email and any messages or exports, then `confirmCopiesRemoved`.
 4. **Backups.** D1 keeps a restorable history for 7 days (Workers Free) or 30 days (Workers Paid). Erased details stay in that history until it expires and are then gone for good; Supabase backups follow its plan's backup period. The website code makes no other backups; if an owner exports data, that export is a copy to erase too. Never restore an older copy without first noting the references erased since then, and erase them again straight after the restore, because a restore also rolls back the privacy log. Keep that list (references and dates only, no personal details) in `private/`.
 5. **Caches.** Requests are shown only in the staff dashboard. Check, when the dashboard goes live, that its pages are not stored by any shared cache. Browsers keep the form draft only until it is sent.
+
+## Legal holds
+- **Create:** an owner records the kind (order, contract, dispute, investigation, legal), a short note without customer details, and a review date within 12 months (`createHold`). The request cannot be erased while any hold is active.
+- **Review:** on or before the review date (`holds_due_for_review` lists overdue ones), an owner records the review and sets the next date, again within 12 months (`reviewHold`). The date cannot move without a recorded review.
+- **Release:** one owner releases and a different owner authorises, with a reason (`releaseHold`). Holds are never deleted.
+
+## Changing privacy settings
+One owner proposes a value with a reason (`proposeSetting`); a different owner approves it within 7 days, which applies it once (`approveSetting`). This covers the retention period, the number of erasure approvers (never below one) and how long an approval stays valid. Every proposal stays in `settings_changes`.
+
+## After restoring a backup
+1. Before anyone opens request data, run the restore check (`ensureErasuresApplied`; the dashboard runs it before showing requests). It reads the erasure ledger kept in R2 under `erasures/`, which a D1 restore does not touch, and erases again any request the restore brought back, releasing holds the restore revived.
+2. Do not browse restored data in the Cloudflare console before the check has run.
+3. Erase the dashboard copy the same way, using the same ledger.
