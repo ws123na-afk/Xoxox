@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { asMember } from '@/lib/auth';
+import { prepareRequests } from '../requests-sync';
 import { AREAS, bySlug, label } from '@/lib/resources';
 import { DUE, SETUP_DUE } from '../data';
 import { Head, Status } from '../../parts';
@@ -14,6 +15,7 @@ const MINE: Record<string, string> = {
 };
 export default async function List({ params, searchParams }: { params: Promise<{ resource: string }>; searchParams: Promise<{ status?: string; owner?: string; q?: string; area?: string; mine?: string; f?: string }> }) {
   const r = bySlug((await params).resource); if (!r) notFound(); const sp = await searchParams;  const setup = r.slug === 'setup'; const area = setup && (AREAS as readonly string[]).includes(sp.area ?? '') ? sp.area! : ''; const people = setup || r.slug === 'tasks'; const st = sp.status ?? ''; const all = setup ? [...r.statuses!, 'completed', 'not_required'] : r.statuses; const owner = people && /^[ABC]$/.test(sp.owner ?? '') ? sp.owner! : ''; const status = all?.includes(st) ? st : ''; const mine = sp.mine === '1' && !!MINE[r.slug]; const find = (sp.q ?? '').trim().slice(0, 80); const chip = r.chips?.find((c) => c.k === sp.f);
+  await prepareRequests(); // erased requests are erased before anything is read
   const { rows, look, counts, me } = await asMember(async (q, m) => {
     const w = ['t.archived_at is null'], p: unknown[] = []; const add = (s: string, v: unknown) => { p.push(v); w.push(s.replace('?', `$${p.length}`)); }; if (status) add(`t.${r.status} = ?`, status); if (area) add('t.area = ?', area); if (owner) add('? = any(t.owners)', owner); if (mine) { w.push(MINE[r.slug]); if (MINE[r.slug].includes('$ME')) { p.push(m.id); w[w.length - 1] = MINE[r.slug].replaceAll('$ME', `$${p.length}`); } } if (chip) w.push(chip.sql); if (find) add(`t.${r.title} ilike '%' || ? || '%'`, find.replace(/[%_\\]/g, '\\$&'));
     return { rows: await q(`select t.*${people ? `, ${setup ? SETUP_DUE : DUE}::text due` : ''} from public.${r.from ?? r.table} t where ${w.join(' and ')} order by ${r.order} limit 300`, p), look: await lookups(q, r), me: m.seat, counts: r.status ? await q<{ s: string; n: number }>(`select ${r.status} s, count(*)::int n from public.${r.table} where archived_at is null group by 1`) : [] };

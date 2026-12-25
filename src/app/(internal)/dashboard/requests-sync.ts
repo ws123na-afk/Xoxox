@@ -1,8 +1,10 @@
 import 'server-only';
+import { cache } from 'react';
 import { bindings } from '@/lib/cloudflare';
 import { asMember } from '@/lib/auth';
 import { tx } from '@/lib/db';
-import { r2Ledger } from '@/lib/privacy-server';
+import { onCloudflare } from '@/lib/cloudflare';
+import { copyAllowed, ensureErasuresApplied, r2Ledger } from '@/lib/privacy-server';
 
 const COLS = ['no', 'id', 'reference', 'created_at', 'kind', 'name', 'email', 'company', 'phone', 'country', 'category', 'make', 'model', 'part_number', 'vin', 'quantity', 'message', 'locale', 'privacy_version', 'erased_at'] as const;
 type Row = Record<(typeof COLS)[number], string | number | null>;
@@ -47,3 +49,15 @@ export async function syncRequests(copy: boolean): Promise<boolean> {
     return true;
   } catch (e) { console.error('Website requests could not be copied from D1', e); return false; }
 }
+
+/**
+ * Run once per page render, and awaited by every page that shows request data before it reads any (a layout renders in parallel
+ * with its page, so the layout alone would not be enough). First the R2 erasure ledger is applied again to D1, in case D1 was
+ * restored; then to the dashboard copy; then new requests are copied, only if the site allows it and both Supabase approvals are
+ * recorded in D1. Returns false when this could not be done, so the page can say so.
+ */
+export const prepareRequests = cache(async (): Promise<boolean> => {
+  if (!onCloudflare) return true;
+  try { await ensureErasuresApplied(); return await syncRequests(process.env.OMNEX_COPY_REQUESTS === '1' && await copyAllowed()); }
+  catch (e) { console.error('Erasures could not be checked', e); return false; }
+});

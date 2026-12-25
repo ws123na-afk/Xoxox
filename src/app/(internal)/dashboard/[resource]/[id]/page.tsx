@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { asMember } from '@/lib/auth';
+import { prepareRequests } from '../../requests-sync';
 import { bySlug, label } from '@/lib/resources';
 import { DUE } from '../../data';
 import { day, Head, money, Panel, Status, when } from '../../../parts';
@@ -28,6 +29,7 @@ export default async function Detail({ params, searchParams }: { params: Promise
   const { resource, id } = await params; const r = bySlug(resource); if (!r) notFound();
   if (id === 'new') { if (r.noCreate) notFound(); const sp = await searchParams; const start = Object.fromEntries(r.fields.filter((f) => typeof sp[f.k] === 'string').map((f) => [f.k, String(sp[f.k]).slice(0, 2000)])); const look = await asMember((q) => lookups(q, r)); return <><Back r={r} /><Head t={`Add ${r.one}`} p={r.about} /><Panel><RecordForm action={saveAction.bind(null, r.slug, null)} fields={r.fields} values={start} editing={false} {...look} /></Panel></>; }
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
+  await prepareRequests(); // erased requests are erased before anything is read
   const d = await asMember(async (q, m) => {
     const [row] = await q<Rec>(`select t.*${r.slug === 'tasks' ? `, ${DUE}::text due` : ''} from public.${r.from ?? r.table} t where t.id=$1`, [id]); if (!row) return null; const names = new Map((await q<{ id: string; display_name: string }>('select id, display_name from members')).map((x) => [x.id, x.display_name]));
     return { m, row, names, setup: r.slug === 'setup' ? await setupData(q, id) : null, sales: await salesData(q, r.slug, id), privacy: r.slug === 'enquiries' && m.role === 'shareholder' ? await requestPrivacyData(q, id) : null, look: await lookups(q, r), log: await q<{ at: string; member_id: string | null; action: string; changes: Rec }>('select at, member_id, action, changes from audit_log where row_id=$1 order by at desc limit 40', [id]),
