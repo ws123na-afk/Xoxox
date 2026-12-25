@@ -4,15 +4,10 @@ import { resources } from '@/lib/resources';
 import { Wordmark } from '@/components/Mark';
 import { Nav } from '../ui';
 import { signOutAction } from '../actions';
-import { onCloudflare } from '@/lib/cloudflare';
-import { copyAllowed, ensureErasuresApplied } from '@/lib/privacy-server';
-import { syncRequests } from './requests-sync';
+import { prepareRequests } from './requests-sync';
 export const dynamic = 'force-dynamic';
 export default async function Layout({ children }: { children: React.ReactNode }) {
-  // Website requests are saved in D1 on Cloudflare. Before any request data is shown, erasures recorded in the R2 ledger are applied
-  // again to D1 (after a D1 restore) and to the dashboard copy. Copying new requests stays off until the owners have recorded the
-  // Supabase processor agreement and the transfer assessment, and the site sets OMNEX_COPY_REQUESTS=1.
-  const synced = !onCloudflare || await (async () => { await ensureErasuresApplied(); return syncRequests(process.env.OMNEX_COPY_REQUESTS === '1' && await copyAllowed()); })().catch((e) => { console.error('Erasures could not be checked', e); return false; });
+  const synced = await prepareRequests(); // erasures first, then the copy: see requests-sync.ts
   const { m, n } = await asMember(async (q, m) => ({ m, n: (await q<{ e: number; d: number; l: number; t: number; u: number; sd: number; sn: number }>("select (select count(*)::int from enquiries where status='new' and archived_at is null) e, (select count(*)::int from decisions d where status='open' and not exists (select 1 from votes v where v.decision_id=d.id and v.member_id=$1) and not (rule='one_other' and created_by=$1)) d, (select count(*)::int from ledger where status='submitted' and archived_at is null and created_by is distinct from $1) l, (select count(*)::int from tasks where status='review' and submitted_by is distinct from $1) t, (select count(*)::int from setup_items i where status='review' and submitted_by is distinct from $1 and not exists (select 1 from setup_confirmations c where c.item_id=i.id and c.round=i.round and c.member_id=$1)) u, (select count(*)::int from setup_items where status='completed') sd, (select count(*)::int from setup_items where status<>'not_required') sn", [m.id]))[0] }));
   const of = (g: string) => resources.filter((r) => r.group === g).map((r) => ({ h: `/dashboard/${r.slug}`, l: r.name }));
   const groups = [{ g: 'Company today', items: [{ h: '/dashboard', l: 'Overview' }, { h: '/dashboard/calendar', l: 'Calendar' }, { h: '/dashboard/report', l: 'Management report' }] }, { g: 'Company setup', items: [{ h: '/dashboard/readiness', l: 'Readiness' }, { h: '/dashboard/setup-roadmap', l: '30-day roadmap' }, ...of('Setup'), { h: '/dashboard/progress', l: 'Progress reports' }] }, { g: 'Work', items: of('Work') }, { g: 'Customers', items: of('Customers') }, { g: 'Supply', items: of('Supply') }, { g: 'Money', items: [{ h: '/dashboard/finance', l: 'Profit and loss' }, ...of('Money')] }, { g: 'Company', items: [...of('Company'), { h: '/dashboard/documents', l: 'Documents' }, { h: '/dashboard/activity', l: 'Activity history' }, ...(m.role === 'shareholder' ? [{ h: '/dashboard/privacy', l: 'Privacy' }] : []), { h: '/dashboard/settings', l: 'People and settings' }] }];

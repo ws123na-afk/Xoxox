@@ -1,10 +1,12 @@
 import { asMember } from '@/lib/auth';
+import { prepareRequests } from '../requests-sync';
 import { label } from '@/lib/resources';
 import { day, Head, money, Panel, today } from '../../parts';
 import { PrintButton } from '../../ui';
 import { agenda, pnl } from '../data';
 export default async function Report() {
   const now = today(); const from = `${now.slice(0, 7)}-01`; const soon = new Date(Date.parse(now) + 30 * 864e5).toISOString().slice(0, 10);
+  await prepareRequests(); // erased requests are erased before anything is read
   const x = await asMember(async (q) => ({ p: await pnl(q, from, now), next: await agenda(q, now, soon), t: await q<{ seat: string; name: string; open: number; blocked: number; done: number }>("select m.seat, m.display_name name, count(t.id) filter (where t.status not in ('completed','cancelled'))::int open, count(t.id) filter (where t.status='blocked')::int blocked, count(t.id) filter (where t.status='completed')::int done from members m left join tasks t on m.seat = any(t.owners) and t.archived_at is null where m.seat is not null group by 1,2 order by 1"), b: await q<{ title: string; blocked_reason: string; next_action: string; responsible: string }>("select title, blocked_reason, next_action, responsible from tasks where status='blocked' and archived_at is null"), pipe: await q<{ stage: string; n: number; v: string }>("select stage, count(*)::int n, coalesce(sum(value),0)::text v from opportunities where archived_at is null group by 1"), n: (await q<Record<string, number>>("select (select count(*) from enquiries where created_at >= $1::date and status<>'spam')::int enq, (select count(*) from quotations where created_at >= $1::date)::int quo, (select count(*) from quotations where status='accepted' and created_at >= $1::date)::int acc, (select count(*) from suppliers where verification='verified')::int sup, (select count(*) from subscriptions where status='active')::int sub", [from]))[0], d: await q<{ title: string; status: string }>("select title, status from decisions where decided_at >= $1::date order by decided_at", [from]) }));
   const inc = x.p.reduce((s, r) => s + +r.income, 0), exp = x.p.reduce((s, r) => s + +r.expense, 0); const L = ({ k, v }: { k: string; v: React.ReactNode }) => <li className="flex justify-between gap-4 py-2.5"><span>{k}</span><span className="text-end tabular-nums">{v}</span></li>;
   return <><Head t="Management report" p={`${day(from)} to ${day(now)}`}><PrintButton /></Head><div className="grid gap-6 xl:grid-cols-2">

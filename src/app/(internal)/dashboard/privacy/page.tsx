@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { asMember } from '@/lib/auth';
+import { prepareRequests } from '../requests-sync';
 import { label } from '@/lib/resources';
 import { versions } from '@/content/legal';
 import { day, Head, Panel, today, when } from '../../parts';
@@ -22,6 +23,7 @@ const List = ({ children }: { children: React.ReactNode }) => <ul className="div
 
 /** The owners' privacy page: what needs a decision now, and the records that show how personal data is handled. */
 export default async function Privacy() {
+  await prepareRequests(); // erased requests are erased before anything is read
   const x = await asMember(async (q, m) => m.role !== 'shareholder' ? null : ({ m,
     names: new Map((await q<{ id: string; display_name: string }>('select id, display_name from members')).map((r) => [r.id, r.display_name])),
     due: await q<{ id: string; reference: string; last_contact_at: string; status: string }>('select id, reference, last_contact_at::text last_contact_at, status from requests_due_for_review order by last_contact_at limit 100'),
