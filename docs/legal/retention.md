@@ -14,10 +14,6 @@ Proposals from the owner's legal review of 25 December 2026, set as defaults in 
 | Form draft in the browser | Until sent or the tab is closed | Browser session storage | Built |
 | Marketing consent | Not used today | D1 `consents` (append-only) | Do not collect until marketing exists |
 
-To change a period (owners only):
-
-```sql
-update privacy_settings set value = 365 where key = 'request_without_order';
-```
+To change a period: on the dashboard Privacy page, one shareholder proposes the new value with a reason and a different shareholder confirms it within 7 days. The database refuses a direct change (`0005_privacy_admin.sql`), and every proposal stays in `settings_changes`.
 
 `select * from requests_due_for_review` lists closed requests past the period that nothing requires keeping. `select * from erasures_unfinished` lists erasures whose files or copies are not yet confirmed removed.
