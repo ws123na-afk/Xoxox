@@ -4,12 +4,15 @@
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "preview_urls": false,
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "omnex-gulf-solutions" }],
   "d1_databases": [{ "binding": "DB", "database_name": "omnex", "migrations_dir": "cloudflare/migrations" }],
   "r2_buckets": [{ "binding": "FILES", "bucket_name": "omnex-private" }],
   "send_email": [{ "name": "EMAIL" }],
   // Secrets (DATABASE_URL, SUPABASE_SECRET_KEY, IP_HASH_SALT, RESEND_API_KEY) are set with `wrangler secret put`, never here.
-  "vars": { "OMNEX_HOST": "cloudflare" },
+  // The AI helper. Set ASSISTANT_AI to "off" to switch it off; the panel then gives published answers only.
+  "ai": { "binding": "AI", "remote": true },
+  "vars": { "OMNEX_HOST": "cloudflare", "ASSISTANT_AI": "on" },
   "observability": { "enabled": true }
 }

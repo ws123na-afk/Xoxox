@@ -13,6 +13,7 @@ import { company } from '@/content/site';
 import { Ld, org } from '@/components/Ld';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
+import { Assistant } from '@/components/Assistant';
 import { Curtain, SmoothScroll } from '@/components/Motion';
 
 export const dynamicParams = false;
@@ -26,7 +27,7 @@ export default async function Layout({ children, params }: { children: React.Rea
     <html className="public-site" lang={locale} dir={locale === 'ar' ? 'rtl' : 'ltr'} suppressHydrationWarning>
       <head><script dangerouslySetInnerHTML={{ __html: `document.documentElement.classList.add('js');try{var t=localStorage.getItem('omnex-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}` }} /></head>
       <body>
-        <Header locale={locale} /><main id="main">{children}</main><Footer locale={locale} /><SmoothScroll /><Curtain />
+        <Header locale={locale} /><main id="main">{children}</main><Footer locale={locale} /><Assistant locale={locale} /><SmoothScroll /><Curtain />
         <Ld data={{ '@graph': [org, { '@type': 'WebSite', '@id': `${company.url}/#website`, url: company.url, name: 'OMNEX', inLanguage: ['en', 'ar'], publisher: { '@id': org['@id'] } }] }} />
       </body>
     </html>

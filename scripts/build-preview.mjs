@@ -12,5 +12,5 @@ const named = (f) => { const h = createHash('sha256').update(readFileSync(`${out
 const [js, css, site] = ['app.js', 'app.css', 'site.css'].map(named);
 writeFileSync(`${out}/index.html`, `<!DOCTYPE html>
 <html lang="en" class="js public-site"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>OMNEX platform preview</title>
-<meta name="claude:search" content="Preview of the OMNEX Gulf Solutions corporate website: an opening film through the logo, what the company covers, six divisions, a Gulf market map, an OEM number search and quotation forms, in English and Arabic with dark and platinum light themes.">
+<meta name="claude:search" content="Preview of the OMNEX Gulf Solutions corporate website: an opening film through the logo, what the company covers, six divisions, a world map, an OEM number search and quotation forms, in English and Arabic with dark and platinum light themes.">
 <link rel="stylesheet" href="${css}"><link rel="stylesheet" href="${site}"></head><body><div id="root"></div><script type="module" src="${js}"></script></body></html>`);
