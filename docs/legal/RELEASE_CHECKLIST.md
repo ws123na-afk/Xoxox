@@ -7,7 +7,7 @@ Status: **Done** (evidence below), **Partly**, **Open** (not done), **Owners** (
 | # | Requirement | Status | Evidence |
 |---|---|---|---|
 | 1 | Branches integrated in order: form, then dashboard, then legal | Done | Merges `b7e2bd3`, `34682a4`; conflicts only in the tracker and one test file, both kept whole |
-| 2 | Form records the acknowledged notice and uses the approved wording | Done | Local Worker: request saved with `privacy_version = draft-5`; wording checked in the browser in EN; refused without the tick |
+| 2 | Form records the acknowledged notice and uses the approved wording | Done | Local Worker: request saved with `privacy_version = draft-5`; wording checked in the browser in English and in Arabic at phone width (right-to-left correct); refused without the tick; a retried send saved once |
 | 3 | Optional consent kept apart, append-only | Done | `consents` table and tests; no marketing consent collected |
 | 4 | Two-person erasure, settings protected | Done | Tests: two different people, stale approvals ignored, settings only via a proposal a second person approves, used once |
 | 5 | Legal holds: create, review, release with authorisation | Done | Tests: hold blocks erasure, review date within 12 months, release needs a different person, never deleted |
