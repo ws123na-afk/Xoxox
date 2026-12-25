@@ -159,3 +159,82 @@ test('website requests from D1 are copied once, keep their reference and time, a
   assert.deepEqual([after.reference, after.source_id, after.status], [r.reference, 'd1-req-1', 'in_progress']);
   await fails(as('A', "insert into enquiries(kind,name,email,source_id,reference) values('parts','x','x@x.x','fake','OMX-1')"), /permission denied/);
 });
+// --- work log ---
+/** Two staff accounts. Seat X is switched to one of them for each statement, as in the staff test above. */
+const STAFF = { S1: '00000000-0000-4000-8000-0000000000d1', S2: '00000000-0000-4000-8000-0000000000d2' };
+let staffMade: Promise<void> | null = null;
+const makeStaff = () => (staffMade ??= (async () => { for (const [k, id] of Object.entries(STAFF)) { await db.query('insert into auth.users values ($1,$2)', [id, `${k}@test.local`]); await db.query("insert into members(user_id,role,display_name) values($1,'staff',$2)", [id, `Staff ${k}`]); } })());
+async function asStaff<T = Row>(s: keyof typeof STAFF, sql: string, p: unknown[] = []): Promise<T[]> { await makeStaff(); const me = uid.X; (uid as Record<string, string>).X = STAFF[s]; try { return await as<T>('X', sql, p); } finally { (uid as Record<string, string>).X = me; } }
+const DAY = (n: number) => `((now() at time zone 'Asia/Dubai')::date - ${n})`;
+const memberOf = async (user: string) => (await db.query<{ id: string }>('select id from members where user_id=$1', [user])).rows[0].id;
+const logs: Record<string, string> = {};
+test('work log: staff X writes, edits and submits their own log', async () => {
+  const [l] = await asStaff('S1', "insert into work_logs(done, hours, status, reviewed_by) values('Called two suppliers', 7.5, 'reviewed', null) returning *"); logs.S1 = l.id;
+  assert.equal(l.member_id, await memberOf(STAFF.S1)); assert.equal(l.status, 'draft'); assert.equal(l.hours, '7.50');
+  assert.equal((await asStaff('S1', "update work_logs set done='Called two suppliers and one customer', tomorrow='Follow up' where id=$1 returning id", [l.id])).length, 1);
+  assert.equal((await asStaff('S1', "update work_logs set status='submitted' where id=$1 returning status", [l.id]))[0].status, 'submitted');
+  assert.equal((await asStaff('S1', "update work_logs set hours=8 where id=$1 returning id", [l.id])).length, 1, 'submitted stays editable by the author');
+  await fails(asStaff('S1', `insert into work_logs(done, hours, log_date) values('Too long a day', 25, ${DAY(3)})`), /check constraint/);
+});
+test('work log: staff X cannot write a log for someone else or edit another person\'s', async () => {
+  const [l2] = await asStaff('S2', "insert into work_logs(done) values('Stock count') returning *"); logs.S2 = l2.id;
+  await fails(asStaff('S1', `insert into work_logs(member_id, done, log_date) values($1, 'Fake', ${DAY(1)})`, [await memberOf(STAFF.S2)]), /own work log|row-level security/);
+  await fails(asStaff('S1', `insert into work_logs(member_id, done, log_date) values($1, 'Fake', ${DAY(1)})`, [await memberOf(uid.A)]), /own work log|row-level security/);
+  assert.equal((await asStaff('S1', "update work_logs set done='changed by S1' where id=$1 returning id", [l2.id])).length, 0);
+  assert.equal((await asStaff('S1', "update work_logs set member_id=$2 where id=$1 returning member_id", [logs.S1, await memberOf(STAFF.S2)]))[0].member_id, await memberOf(STAFF.S1), 'the author cannot be changed');
+  await fails(as('A', "update work_logs set done='changed by A' where id=$1", [l2.id]), /Only the person who wrote/);
+  assert.equal((await as<Row>('A', 'select done from work_logs where id=$1', [l2.id]))[0].done, 'Stock count');
+});
+test('work log: staff X cannot read other people\'s logs or their comments', async () => {
+  const [la] = await as<Row>('A', "insert into work_logs(done) values('Bank meeting') returning *"); logs.A = la.id;
+  assert.deepEqual((await asStaff('S1', 'select id from work_logs')).map((r) => r.id), [logs.S1]);
+  assert.equal((await as('B', 'select 1 from work_logs')).length, 3, 'shareholders see every log');
+  await as('A', "insert into comments(table_name,row_id,body) values('work_logs',$1,'Which count?')", [logs.S2]);
+  assert.equal((await asStaff('S1', "select 1 from comments where table_name='work_logs'")).length, 0);
+  assert.equal((await asStaff('S2', "select 1 from comments where table_name='work_logs' and row_id=$1", [logs.S2])).length, 1);
+  await fails(asStaff('S1', "insert into comments(table_name,row_id,body) values('work_logs',$1,'x')", [logs.S2]), /row-level security/);
+  await fails(asStaff('S1', "insert into comments(table_name,row_id,body) select 'ledger', id, 'x' from tasks limit 1"), /row-level security/);
+  await asStaff('S1', "insert into comments(table_name,row_id,body) values('work_logs',$1,'Done')", [logs.S1]); assert.equal((await as('B', 'select 1 from comments where row_id=$1', [logs.S1])).length, 1);
+  await fails(as('A', "insert into comments(table_name,row_id,body) values('payroll',$1,'x')", [logs.S1]), /check constraint/);
+});
+test('work log: the author cannot review their own log, and staff cannot review', async () => {
+  await as('A', "update work_logs set status='submitted' where id=$1", [logs.A]);
+  await fails(as('A', "update work_logs set status='reviewed' where id=$1", [logs.A]), /another shareholder/);
+  await fails(asStaff('S1', "update work_logs set status='reviewed' where id=$1", [logs.S1]), /Only a shareholder/);
+  await fails(asStaff('S1', "update work_logs set status='returned', review_note='x' where id=$1", [logs.S1]), /Only a shareholder/);
+  await fails(as('B', "update work_logs set status='reviewed' where id=$1", [logs.S2]), /Only a submitted log/);
+  assert.equal((await as<Row>('B', "update work_logs set status='reviewed' where id=$1 returning reviewed_by", [logs.A]))[0].reviewed_by, await memberOf(uid.B));
+});
+test('work log: returning a log needs a note, and the author can then fix and resubmit it', async () => {
+  await fails(as('B', "update work_logs set status='returned' where id=$1", [logs.S1]), /Say what needs to change/);
+  await fails(as('B', "update work_logs set status='returned', review_note='  ' where id=$1", [logs.S1]), /Say what needs to change/);
+  await fails(as('B', "update work_logs set status='returned', review_note='Add hours', done='rewritten' where id=$1", [logs.S1]), /cannot change what the log says/);
+  await as('B', "update work_logs set status='returned', review_note='Which suppliers?' where id=$1", [logs.S1]);
+  await asStaff('S1', "update work_logs set done='Called Supplier One and Supplier Two', review_note='erased' where id=$1", [logs.S1]);
+  const r = (await asStaff('S1', "update work_logs set status='submitted' where id=$1 returning *", [logs.S1]))[0]; assert.equal(r.status, 'submitted'); assert.equal(r.review_note, 'Which suppliers?');
+});
+test('work log: a reviewed log is locked until another shareholder returns it', async () => {
+  await as('C', "update work_logs set status='reviewed' where id=$1", [logs.S1]);
+  await fails(asStaff('S1', "update work_logs set done='late edit' where id=$1", [logs.S1]), /locked/);
+  await fails(asStaff('S1', "update work_logs set status='draft' where id=$1", [logs.S1]), /locked/);
+  await fails(as('C', "update work_logs set hours=1 where id=$1", [logs.S1]), /locked/);
+  await fails(as('A', "update work_logs set archived_at=now() where id=$1", [logs.S1]), /locked/);
+  await fails(as('A', "update work_logs set status='returned', review_note='Which suppliers?' where id=$1", [logs.S1]), /Say what needs to change/);
+  await as('A', "update work_logs set status='returned', review_note='Hours were 6, please correct' where id=$1", [logs.S1]);
+  await asStaff('S1', "update work_logs set hours=6 where id=$1", [logs.S1]);
+  assert.ok((await as('A', "select 1 from audit_log where table_name='work_logs' and row_id=$1", [logs.S1])).length >= 5, 'every step is in the history');
+});
+test('work log: a future date, a date too far back and a second log for the same day are refused', async () => {
+  await fails(asStaff('S1', `insert into work_logs(done, log_date) values('Tomorrow', ${DAY(-1)})`), /future/);
+  await fails(asStaff('S1', `insert into work_logs(done, log_date) values('Long ago', ${DAY(8)})`), /last 7 days/);
+  await asStaff('S1', `insert into work_logs(done, log_date) values('Last week', ${DAY(7)})`);
+  await fails(asStaff('S1', "insert into work_logs(done) values('Twice today')"), /already have a log/);
+  await fails(asStaff('S2', `update work_logs set log_date=${DAY(-1)} where id=$1`, [logs.S2]), /future/);
+});
+test('work log: staff still cannot read the ledger or write anywhere else', async () => {
+  for (const t of ['ledger', 'contributions', 'files', 'audit_log']) assert.equal((await asStaff('S1', `select 1 from ${t}`)).length, 0, t);
+  await fails(asStaff('S1', "insert into ledger(kind,division,category,description,amount) values('expense','shared','other','x',1)"), /row-level security/);
+  await fails(asStaff('S1', "insert into customers(name) values('x')"), /row-level security/);
+  assert.equal((await asStaff('S1', "update tasks set title='x' returning id")).length, 0);
+  await fails(asStaff('S1', 'delete from work_logs'), /permission denied/);
+});
