@@ -377,3 +377,98 @@ test('the public catalogue still shows no cost, price or stock', async () => {
   const r = await as<Row>('anon', 'select * from catalogue'); assert.ok(r.length); for (const k of ['cost', 'price', 'stock', 'avg_cost', 'reorder_level']) assert.ok(r.every((x) => !(k in x)), k);
   for (const t of ['products_read', 'quotations_read', 'stock_movements_read', 'cost_lines', 'stock_movements', 'margin_summary', 'product_margins']) await fails(as('anon', `select 1 from ${t}`), /permission denied/);
 });
+
+// --- sales orders, invoices and payments (0011) ---
+const yr = String(new Date().getFullYear());
+const customer = async () => (await ins('A', "insert into customers(name,address) values('Buyer LLC','Ajman')")).id;
+const salesQuote = async (status: string, price = 1000) => { const c = await customer(); const [q] = await as<Row>('A', `insert into quotations(number,customer_id,description,landed_cost,price,valid_until) values('Q-'||gen_random_uuid(),$1,'Pumps',100,${price},current_date+30) returning id, customer_id`, [c]); for (const st of status === 'draft' ? [] : status === 'sent' ? ['sent'] : ['sent', status]) await as('A', `update quotations set status='${st}' where id=$1`, [q.id]); return q; };
+const draft = (sub: string, rate = 5, extra = '', p: unknown[] = []) => ins('A', `insert into invoices(customer_id,division,description,subtotal,vat_rate${extra ? `,${extra}` : ''}) values((select id from customers limit 1),'automotive','Pumps',${sub},${rate}${p.length ? `,${p.map((_, i) => `$${i + 1}`).join(',')}` : ''})`, p);
+const issue = async (w: Who, id: string) => { await as(w, "update invoices set status='issued' where id=$1", [id]); return one(w, 'select * from invoices where id=$1', [id]) as unknown as Promise<Row>; };
+const inv = (id: string) => one('A', 'select * from invoices where id=$1', [id]) as unknown as Promise<Row>;
+const pay = (w: Who, col: string, id: string, amount: string, ref = 'TT 1') => ins(w, `insert into payments(${col},amount,paid_on,method,reference) values($1,${amount},current_date,'bank_transfer',$2)`, [id, ref]);
+
+test('a sales order is made only from an accepted quotation, once, and keeps its amount', async () => {
+  const d = await salesQuote('sent'); await fails(as('A', 'insert into sales_orders(quotation_id) values($1)', [d.id]), /accepted quotation/);
+  const q = await salesQuote('accepted', 2000); const so = await ins('A', "insert into sales_orders(quotation_id,amount,number) values($1,1,null)", [q.id]);
+  assert.match(so.number, new RegExp(`^SO-${yr}-\\d{4}$`)); assert.equal(so.amount, '2000.00'); assert.equal(so.status, 'open'); assert.equal(so.customer_id, q.customer_id);
+  await fails(as('A', 'insert into sales_orders(quotation_id) values($1)', [q.id]), /already has a sales order/);
+  await fails(as('A', 'update sales_orders set amount=1 where id=$1', [so.id]), /keeps the customer/); await fails(as('A', "update sales_orders set status='invoiced' where id=$1", [so.id]), /follow the shipments/);
+  await fails(as('A', "insert into sales_orders(quotation_id,number) values($1,'SO-1')", [(await salesQuote('accepted')).id]), /issued by the system/);
+});
+test('an order cannot be cancelled once a shipment exists, and shipments move forward only', async () => {
+  const free = await ins('A', 'insert into sales_orders(quotation_id) values($1)', [(await salesQuote('accepted')).id]); await as('B', "update sales_orders set status='cancelled' where id=$1", [free.id]);
+  await fails(as('A', 'insert into shipments(sales_order_id) values($1)', [free.id]), /cancelled or closed/);
+  const so = await ins('A', 'insert into sales_orders(quotation_id) values($1)', [(await salesQuote('accepted')).id]); const s1 = await ins('A', "insert into shipments(sales_order_id,carrier,tracking,status) values($1,'Road','AWB1','delivered')", [so.id]);
+  assert.equal(s1.status, 'preparing'); await fails(as('A', "update sales_orders set status='cancelled' where id=$1", [so.id]), /shipment exists/);
+  await fails(as('A', "update shipments set status='delivered' where id=$1", [s1.id]), /forward only/); await as('A', "update shipments set status='shipped' where id=$1", [s1.id]);
+  const st = async () => (await one('A', 'select status from sales_orders where id=$1', [so.id])).status; assert.equal(await st(), 'partly_shipped');
+  await fails(as('A', "update shipments set status='preparing' where id=$1", [s1.id]), /forward only/); assert.ok((await one('A', 'select shipped_on from shipments where id=$1', [s1.id]) as unknown as Row).shipped_on);
+  const s2 = await ins('A', "insert into shipments(sales_order_id,complete) values($1,true)", [so.id]); await as('A', "update shipments set status='shipped' where id=$1", [s2.id]); assert.equal(await st(), 'shipped');
+  const i = await ins('A', "insert into invoices(sales_order_id,division,description,subtotal) values($1,'automotive','Pumps',1000)", [so.id]); await fails(issue('A', (await ins('A', "insert into invoices(sales_order_id,division,description,subtotal) values($1,'automotive','More',1)", [so.id])).id).then(() => issue('A', i.id)), /more than is left/);
+});
+test('invoice numbers are issued in sequence by the database and cannot be typed', async () => {
+  await fails(as('A', "insert into invoices(number,customer_id,division,description,subtotal) values('INV-1',(select id from customers limit 1),'shared','x',10)"), /issued by the system/);
+  const a = await draft('10'), b = await draft('20'); assert.equal(a.number, null); assert.equal(a.status, 'draft');
+  const n1 = (await issue('A', a.id)).number, n2 = (await issue('B', b.id)).number; assert.match(n1, new RegExp(`^INV-${yr}-\\d{4}$`)); assert.equal(+n2.slice(-4), +n1.slice(-4) + 1);
+  await fails(as('A', "update invoices set number='INV-9' where id=$1", [a.id]), /cannot be changed/); await fails(as('A', "select app.next_number('INV', current_date)"), /issued by the system/);
+});
+test('VAT is worked out in the database to the nearest fils', async () => {
+  for (const [sub, rate, vat, total] of [['10.10', 5, '0.51', '10.61'], ['9.99', 5, '0.50', '10.49'], ['33.33', 5, '1.67', '35.00'], ['250', 0, '0.00', '250.00']] as const) { const r = await draft(sub, rate); assert.deepEqual([r.vat, r.total], [vat, total], sub); }
+  const r = await draft('100'); await as('A', 'update invoices set vat=0, total=1 where id=$1', [r.id]); assert.deepEqual([(await inv(r.id)).vat, (await inv(r.id)).total], ['5.00', '105.00']);
+});
+test('an issued invoice is locked and is voided only with a reason and before any payment', async () => {
+  const i = await issue('A', (await draft('100')).id); await fails(as('A', 'update invoices set subtotal=1 where id=$1', [i.id]), /cannot be changed/); await fails(as('A', "update invoices set paid_amount=105, status='paid' where id=$1", [i.id]), /Partly paid and paid follow/);
+  const p = await pay('B', 'invoice_id', i.id, '5'); await fails(as('A', "update invoices set status='void', void_reason='typo' where id=$1", [i.id]), /has payments/);
+  await fails(as('A', "update payments set status='void' where id=$1", [p.id]), /Say why/); await as('A', "update payments set status='void', void_reason='wrong invoice' where id=$1", [p.id]);
+  await fails(as('A', "update invoices set status='void' where id=$1", [i.id]), /Say why/); await as('A', "update invoices set status='void', void_reason='typo' where id=$1", [i.id]); assert.equal((await inv(i.id)).status, 'void');
+  await fails(as('A', "update invoices set status='issued' where id=$1", [i.id]), /stays void/); await fails(as('A', "update invoices set status='void', void_reason='x' where id=$1", [(await draft('1')).id]), /Archive it/);
+});
+test('payments cannot exceed the balance, move the status, and a void payment restores the balance', async () => {
+  const i = await issue('A', (await draft('100')).id); assert.equal(i.total, '105.00');
+  await fails(pay('A', 'invoice_id', i.id, '0'), /check constraint/); await fails(pay('A', 'invoice_id', i.id, '105.01'), /more than the balance due \(AED 105.00\)/);
+  await fails(pay('A', 'invoice_id', i.id, '10', 'AE07 0331 2345 6789 0123 456'), /bank account or card/);
+  const p1 = await pay('A', 'invoice_id', i.id, '50'); assert.equal(p1.status, 'recorded'); assert.match(p1.number, new RegExp(`^RCPT-${yr}-`)); assert.equal((await inv(i.id)).status, 'partly_paid');
+  await fails(pay('B', 'invoice_id', i.id, '55.01'), /more than the balance due \(AED 55.00\)/); const p2 = await pay('B', 'invoice_id', i.id, '55'); assert.equal((await inv(i.id)).status, 'paid');
+  await fails(pay('A', 'invoice_id', i.id, '0.01'), /not fully paid/);
+  await as('C', "update payments set status='void', void_reason='bounced cheque' where id=$1", [p2.id]); const after = await inv(i.id); assert.deepEqual([after.status, after.paid_amount], ['partly_paid', '50.00']);
+  await fails(as('A', 'update payments set amount=1 where id=$1', [p1.id]), /cannot be changed/); await fails(as('A', 'delete from payments where id=$1', [p1.id]), /permission denied/);
+  await fails(as('A', "update payments set status='recorded' where id=$1", [p2.id]), /already closed|cannot go back/);
+});
+test('a payment out is recorded by one shareholder and approved by another', async () => {
+  const s = await supplier(); const b = await ins('B', "insert into bills(supplier_id,supplier_ref,division,description,subtotal,bill_date) values($1,'SUP-77','automotive','Seals',200,current_date)", [s]);
+  await fails(as('B', 'insert into payments(bill_id,amount,paid_on,method) values($1,10,current_date,$2)', [b.id, 'cash']), /recorded supplier bill/);
+  await as('B', "update bills set status='issued' where id=$1", [b.id]); const bill = await one('B', 'select * from bills where id=$1', [b.id]) as unknown as Row; assert.match(bill.number, new RegExp(`^BILL-${yr}-`)); assert.equal(bill.total, '210.00');
+  const p = await pay('B', 'bill_id', b.id, '200'); assert.deepEqual([p.direction, p.status], ['out', 'submitted']); assert.equal((await one('B', 'select status from bills where id=$1', [b.id])).status, 'issued');
+  await fails(pay('C', 'bill_id', b.id, '10.01'), /more than the balance due \(AED 10.00\)/);
+  await fails(as('B', "update payments set status='approved' where id=$1", [p.id]), /another shareholder/); await as('C', "update payments set status='approved' where id=$1", [p.id]);
+  assert.deepEqual(Object.values(await one('B', 'select status, paid_amount from bills where id=$1', [b.id])), ['partly_paid', '200.00']);
+  const p2 = await pay('C', 'bill_id', b.id, '10'); await as('A', "update payments set status='approved' where id=$1", [p2.id]); assert.equal((await one('B', 'select status from bills where id=$1', [b.id])).status, 'paid');
+  const [{ lim }] = await as<{ lim: string | null }>('A', 'select spend_threshold::text lim from settings'); if (lim) {
+    const big = await ins('B', `insert into bills(supplier_id,supplier_ref,division,description,subtotal,vat_rate,bill_date) values($1,'SUP-78','shared','Big',${+lim + 1},0,current_date)`, [s]); await as('B', "update bills set status='issued' where id=$1", [big.id]);
+    const bp = await pay('B', 'bill_id', big.id, String(+lim + 1)); await fails(as('C', "update payments set status='approved' where id=$1", [bp.id]), /agreed limit/);
+  }
+});
+test('a credit note cannot be more than what is left on the invoice', async () => {
+  const i = await issue('A', (await draft('100')).id); await pay('A', 'invoice_id', i.id, '5');
+  await fails(draft('1', 5, 'kind,credits_invoice_id', ['credit_note', (await draft('3')).id]), /Choose one that has been issued/);
+  const big = await draft('100', 5, 'kind,credits_invoice_id', ['credit_note', i.id]); await fails(issue('A', big.id), /more than what is left on the invoice \(AED 100.00\)/);
+  const cn = await issue('A', (await draft('50', 0, 'kind,credits_invoice_id', ['credit_note', i.id])).id); assert.match(cn.number, new RegExp(`^CN-${yr}-`)); assert.equal(cn.total, '52.50');
+  const after = await inv(i.id); assert.deepEqual([after.credited_amount, after.status], ['52.50', 'partly_paid']); await fails(pay('A', 'invoice_id', i.id, '47.51'), /AED 47.50/);
+  await fails(as('A', "update invoices set status='void', void_reason='x' where id=$1", [i.id]), /has payments|credit note/);
+});
+test('a tax invoice needs the company TRN when the company is VAT registered', async () => {
+  try {
+    await as('A', 'update settings set vat_registered=true, company_trn=null'); await fails(issue('A', (await draft('10')).id), /TRN is missing/);
+    await fails(as('A', "update settings set company_trn='12345'"), /check constraint/); await as('A', "update settings set company_trn='100000000000003', company_address='Ajman Free Zone'");
+    const i = await issue('A', (await draft('10')).id); const c = await one('A', 'select name from customers where id=$1', [i.customer_id]) as unknown as Row; assert.deepEqual([i.seller_trn, i.seller_address, i.buyer_name], ['100000000000003', 'Ajman Free Zone', c.name]); assert.equal(i.seller_vat_registered, true as unknown as string);
+    await as('A', 'update settings set vat_registered=false'); await fails(issue('A', (await draft('10')).id), /not registered for VAT/); await issue('A', (await draft('10', 0)).id);
+  } finally { await as('A', 'update settings set vat_registered=null, company_trn=null, company_address=null'); }
+});
+test('staff cannot read sales orders, invoices, bills, payments or the ageing', async () => {
+  const staff = '00000000-0000-4000-8000-0000000000ec'; await db.query("insert into auth.users values ($1,'staff3@test.local')", [staff]); await db.query("insert into members(user_id,role,display_name) values($1,'staff','Staff three')", [staff]);
+  const me = uid.X; (uid as Record<string, string>).X = staff;
+  try {
+    for (const t of ['sales_orders', 'invoices', 'bills', 'payments', 'ageing', 'pnl_lines']) { assert.ok((await as('A', `select 1 from ${t}`)).length, `owners see ${t}`); assert.equal((await as('X', `select 1 from ${t}`)).length, 0, t); }
+    assert.ok((await as('X', 'select number from shipments')).length); await fails(as('X', "insert into payments(invoice_id,amount,paid_on,method) values((select id from invoices limit 1),1,current_date,'cash')"), /row-level security|not fully paid/);
+  } finally { (uid as Record<string, string>).X = me; }
+});
