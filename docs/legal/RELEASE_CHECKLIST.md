@@ -13,11 +13,11 @@ Status: **Done** (evidence below), **Partly**, **Open** (not done), **Owners** (
 | 5 | Legal holds: create, review, release with authorisation | Done | Tests: hold blocks erasure, review date within 12 months, release needs a different person, never deleted |
 | 6 | Logs and holds hold no customer details | Done | Reasons and notes refuse email addresses, phone numbers and text over 300 characters (tested); ledger holds only id, reference, time |
 | 7 | Erasure in D1 and file storage | Done | Local Worker with local D1 and R2: details erased, stored photo deleted, ledger written, nothing unfinished |
-| 8 | Erasure in the dashboard database (Postgres) | see dashboard row below | |
-| 9 | Restored backups re-apply erasures before data is shown | Partly | Local: a restored pre-erasure database was erased again by `ensureErasuresApplied`. The dashboard must call it before showing requests |
-| 10 | Supabase copy off until agreements are approved | see dashboard row below | D1 gate `request_copy_allowed` built and tested; no approval recorded |
+| 8 | Erasure in the dashboard database (Postgres) | Done | `supabase/migrations/0013_request_privacy.sql` (dashboard session) with tests in `tests/rules.test.ts`; dashboard erase acts on D1 first, the copy follows |
+| 9 | Restored backups re-apply erasures before data is shown | Done | Local restore test re-erased the request; the dashboard layout runs the check before any request data, and the copy re-applies erasures from D1 |
+| 10 | Supabase copy off until agreements are approved | Done | Copy runs only with `OMNEX_COPY_REQUESTS=1` and both approvals recorded by two owners (`copyAllowed`, tested); none recorded |
 | 11 | Migration sequence on an isolated copy | Done | Cloudflare's local D1 engine: 0001 to 0003 with test data, backup, then 0004 and 0005; data kept; rules active; backup restored into a fresh database. Live D1 has 0001 to 0003; 0004 and 0005 pending |
-| 12 | Combined tests, typecheck, build, dependency audit | Done | See the release report for the final run |
+| 12 | Combined tests, typecheck, build, dependency audit | Done | At `7e59959`: typecheck clean, 135 of 135 tests, `npm audit --omit=dev` 0 vulnerabilities, Next build and Worker build succeed |
 | 13 | Vercel outbound connections | Done | Project has no settings at all and sits behind Vercel sign-in; the code can only call outside services through settings it lacks |
 | 14 | Cloudflare security configuration | Open | Login has zone read only, not bot or firewall settings. Seen from outside: no cookies on public pages, HTTPS redirect, HSTS, CSP, frame and content-type protections |
 | 15 | English and Arabic equivalence | Partly | Clause-by-clause comparison applied (draft-4); final check is the lawyer's |
