@@ -507,7 +507,7 @@ const get = async (w: Who, q: string, p: unknown[] = []) => (await as<Row>(w, q,
 const request = async (extra: Record<string, unknown> = {}) => { const id = `d1-priv-${Math.random().toString(36).slice(2)}`; const no = Math.floor(Math.random() * 1e9) + 1000;
   const r = { id, no, reference: `OMX-PRIV-${no}`, created_at: '2026-12-01T08:00:00Z', kind: 'parts', name: 'Private Person', email: 'person@example.com', phone: '+971500000000', message: 'my VIN is in the photo', vin: 'WVWZZZ1JZXW000001', privacy_version: '2026-12-25', ...extra };
   const [{ e }] = await as<{ e: string }>('A', 'select app.import_enquiry($1::jsonb, $2::jsonb) e', [JSON.stringify(r), JSON.stringify([{ name: 'person-photo.jpg', mime: 'image/jpeg', size: 9, path: crypto.randomUUID() }])]);
-  await as('A', 'select app.import_privacy($1, $2::jsonb, $3::jsonb)', [e, JSON.stringify(r), JSON.stringify([{ id: `${id}-c1`, purpose: 'marketing', given: 1, notice_version: '2026-12-25', source: 'form' }])]); return { e, id }; };
+  await db.query('select app.import_privacy($1, $2::jsonb, $3::jsonb)', [e, JSON.stringify(r), JSON.stringify([{ id: `${id}-c1`, purpose: 'marketing', given: 1, notice_version: '2026-12-25', source: 'form' }])]); return { e, id }; };
 test('a request keeps the privacy notice version it was sent with, and its personal details are not edited by hand', async () => {
   const { e } = await request(); assert.equal((await get('A', 'select privacy_version v from enquiries where id=$1', [e])).v, '2026-12-25');
   for (const c of ["privacy_version='x'", "name='Someone else'", "erased_at=now()", "keep_reason='legal'"]) await fails(as('A', `update enquiries set ${c} where id=$1`, [e]), /permission denied/);
@@ -537,15 +537,53 @@ test('a held request cannot be erased, and releasing a hold takes a second share
   await as('A', "update quotations set status='sent' where id=$1", [q.id]); await as('A', "update quotations set status='accepted' where id=$1", [q.id]);
   const r = await one('A', 'select keep_reason k, last_contact_at from enquiries where id=$1', [e]) as unknown as Row; assert.equal(r.k, 'order'); assert.ok(r.last_contact_at);
 });
-test('privacy settings change only when a second shareholder confirms', async () => {
-  await fails(as('A', "select app.propose_privacy_setting('erase_approvals', 0)"), /At least one approval|check constraint/);
-  await as('A', "select app.propose_privacy_setting('erase_approval_days', 14)"); await fails(as('A', "select app.confirm_privacy_setting('erase_approval_days')"), /second shareholder/);
-  await as('B', "select app.confirm_privacy_setting('erase_approval_days')"); assert.equal((await get('A', "select value from privacy_settings where key='erase_approval_days'")).value, 14);
+test('privacy settings change only when a second shareholder confirms what they saw', async () => {
+  const seen = async (k: string) => (await get('A', 'select proposed_at::text t from privacy_settings where key=$1', [k])).t;
+  await fails(as('A', "select app.propose_privacy_setting('erase_approvals', 0, false, 'fewer people')"), /At least one approval|check constraint/);
+  await fails(as('A', "select app.propose_privacy_setting('erase_approval_days', 14, false, 'call +971 50 123 4567')"), /Say why/);
+  await as('A', "select app.propose_privacy_setting('erase_approval_days', 14, false, 'agreed at the meeting')"); await fails(as('A', "select app.confirm_privacy_setting('erase_approval_days', $1::timestamptz)", [await seen('erase_approval_days')]), /second shareholder/);
+  await as('B', "select app.confirm_privacy_setting('erase_approval_days', $1::timestamptz)", [await seen('erase_approval_days')]); assert.equal((await get('A', "select value from privacy_settings where key='erase_approval_days'")).value, 14);
   await fails(as('A', "update privacy_settings set value=1 where key='erase_approvals'"), /permission denied/);
-  await as('B', "select app.propose_privacy_setting('erase_approval_days', 7)"); await as('C', "select app.confirm_privacy_setting('erase_approval_days')");
+  // B opens the page showing 3, A changes the proposal to 1: B's confirmation of what they saw is refused.
+  await as('A', "select app.propose_privacy_setting('erase_approvals', 3, false, 'more care')"); const shown = await seen('erase_approvals');
+  await new Promise((ok) => setTimeout(ok, 5)); await as('A', "select app.propose_privacy_setting('erase_approvals', 1, false, 'quicker')");
+  await fails(as('B', "select app.confirm_privacy_setting('erase_approvals', $1::timestamptz)", [shown]), /proposal changed/);
+  assert.equal((await get('A', "select value from privacy_settings where key='erase_approvals'")).value, 2);
+  await as('B', "select app.propose_privacy_setting('erase_approval_days', 7, false, 'back to normal')"); await as('C', "select app.confirm_privacy_setting('erase_approval_days', $1::timestamptz)", [await seen('erase_approval_days')]);
+  await as('B', "select app.propose_privacy_setting('erase_approvals', 2, false, 'back to two')"); await as('C', "select app.confirm_privacy_setting('erase_approvals', $1::timestamptz)", [await seen('erase_approvals')]);
 });
 test('erasures done on the website are applied again to the copy, for example after a restore, and only by the server', async () => {
   const { e, id } = await request(); await fails(as('A', 'select app.apply_erasures($1)', [[id]]), /permission denied/);
   assert.equal((await db.query<{ n: number }>('select app.apply_erasures($1) n', [[id]])).rows[0].n, 1); assert.equal((await as<Row>('A', 'select name from enquiries where id=$1', [e]))[0].name, '[erased]');
   const later = await request({ erased_at: '2026-12-20T00:00:00Z', name: '[erased]', email: '[erased]', phone: null, message: null, vin: null }); assert.ok((await as<Row>('A', 'select erased_at from enquiries where id=$1', [later.e]))[0].erased_at);
+});
+
+test('signed-in users cannot erase or invent consents through the privacy import, and erasing ends holds and stops later changes', async () => {
+  const { e, id } = await request(); const fake = JSON.stringify({ id, erased_at: '2026-12-20T00:00:00Z' }), consent = JSON.stringify([{ id: `${id}-forged`, purpose: 'marketing', given: 1, notice_version: 'x', source: 'form' }]);
+  for (const w of ['X', 'A'] as const) await fails(as(w, 'select app.import_privacy($1, $2::jsonb, $3::jsonb)', [e, fake, consent]), /permission denied/);
+  await fails(db.query('select app.import_privacy($1, $2::jsonb, $3::jsonb)', [e, JSON.stringify({ id: 'someone-else', erased_at: 'x' }), '[]']), /does not match/);
+  assert.equal((await get('A', 'select erased_at from enquiries where id=$1', [e])).erased_at, null);
+  await as('A', "select app.hold_request($1, 'legal', 'kept for the auditor', app.today() + 30)", [e]);
+  await fails(as('A', "select app.hold_request($1, 'legal', 'too far ahead', app.today() + 400)", [e]), /12 months/);
+  // An erasure on the website record wins over a dashboard hold: it was approved there, with that record's own holds released.
+  await db.query('select app.apply_erasures($1)', [[id]]);
+  assert.equal((await get('A', 'select count(*)::int n from holds_open where enquiry_id=$1', [e])).n, 0);
+  const q = await get('A', "insert into quotations(number,enquiry_id,description,landed_cost,price,valid_until) values('Q-PRIV-'||gen_random_uuid(),$1,'x',1,2,current_date+5) returning id", [e]);
+  await as('A', "update quotations set status='sent' where id=$1", [q.id]); await as('A', "update quotations set status='accepted' where id=$1", [q.id]);
+  assert.equal((await get('A', 'select keep_reason k from enquiries where id=$1', [e])).k, null);
+  for (const t of ['note ٠٥٠١٢٣٤٥٦٧', 'mail me at x＠y.com']) await fails(as('A', "select app.add_privacy_request('access', app.today(), null, $1)", [t]), /check constraint/);
+});
+test('website record steps that need two shareholders, privacy requests and incidents', async () => {
+  const [{ a }] = await as<{ a: string }>('A', "select app.ask_d1('processor', 'supabase:dpa:approved', 'Supabase DPA signed 2026', 'read at the meeting') a");
+  await fails(as('A', "select app.ask_d1('processor', 'supabase:dpa:approved', 'again', 'twice')"), /already waiting/);
+  await fails(as('A', "select app.ask_d1('processor', 'nobody:dpa:approved', 'x doc', 'bad target')"), /check constraint/);
+  await fails(as('A', 'select * from app.take_d1($1)', [a]), /second shareholder/); await fails(as('X', 'select * from app.take_d1($1)', [a]), /not allowed/);
+  assert.equal((await as<Row>('B', 'select * from app.take_d1($1)', [a]))[0].target, 'supabase:dpa:approved'); await fails(as('C', 'select * from app.take_d1($1)', [a]), /not waiting/);
+  const [{ r }] = await as<{ r: string }>('A', "select app.add_privacy_request('access', app.today() - 2, 'omx-2612-0001-abc', 'asked by email for a copy') r");
+  const pr = await get('A', 'select reference, due_on - received_on d from privacy_requests where id=$1', [r]); assert.deepEqual([pr.reference, pr.d], ['OMX-2612-0001-ABC', 30]);
+  await fails(as('X', "select app.add_privacy_request('access', app.today(), null, 'staff try')"), /not allowed/);
+  await as('B', 'select app.close_privacy_request($1, $2)', [r, 'copy sent']); await fails(as('B', 'select app.close_privacy_request($1, $2)', [r, 'again']), /not open/);
+  const [{ i }] = await as<{ i: string }>('A', "select app.add_incident(now() - interval '1 hour', 'export sent to the wrong supplier', 'few') i");
+  await fails(as('A', 'select app.close_incident($1, $2, null)', [i, 'contained']), /notified/); await as('A', 'select app.close_incident($1, $2, false)', [i, 'contained, low risk']);
+  await fails(db.query('delete from privacy_incidents where id=$1', [i]), /cannot be changed/);
 });
