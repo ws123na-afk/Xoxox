@@ -27,7 +27,7 @@ begin select raise(abort, 'At least one approval is always needed.'); end;
 create table privacy_log (
   id integer primary key autoincrement, at text not null default (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
   enquiry_id text not null references enquiries(id),
-  action text not null check (action in ('erase', 'keep', 'release', 'access', 'correct', 'object', 'files_removed', 'copies_removed')),
+  action text not null check (action in ('erase', 'keep', 'release', 'access', 'correct', 'object', 'files_removed', 'copies_removed', 'ledger_recorded', 'reapply')),
   by text not null check (length(trim(by)) > 0), reason text not null check (length(trim(reason)) > 0)
 );
 create index privacy_log_enquiry on privacy_log (enquiry_id, action, at);

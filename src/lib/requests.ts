@@ -1,4 +1,5 @@
 import 'server-only';
+import { current } from '@/content/legal';
 import { bindings } from './cloudflare';
 import { tx } from './db';
 import type { Enquiry } from './enquiry-schema';
@@ -23,7 +24,7 @@ export async function saveRequest(e: Enquiry, hash: string, files: Stored[]): Pr
   if (db) {
     const id = crypto.randomUUID();
     const res = await db.batch<{ reference: string }>([
-      db.prepare(`insert into enquiries (id, ${cols.join(', ')}, ip_hash, submit_key) values (${Array(cols.length + 3).fill('?').join(', ')})`).bind(id, ...values, hash, e.key ?? null),
+      db.prepare(`insert into enquiries (id, ${cols.join(', ')}, ip_hash, submit_key, privacy_version) values (${Array(cols.length + 4).fill('?').join(', ')})`).bind(id, ...values, hash, e.key ?? null, current.id), // the privacy notice version shown on the form
       ...files.map((f) => db.prepare('insert into files (name, mime, size, path, enquiry_id) values (?, ?, ?, ?, ?)').bind(f.name, f.mime, f.size, f.path, id)),
       db.prepare('select reference from enquiries where id = ?').bind(id),
     ]);
