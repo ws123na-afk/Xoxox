@@ -1,5 +1,11 @@
 # Implementation tracker
 Last updated 25 December 2026.
+- Anum, a help button on every public page (`src/components/Assistant.tsx`). Common questions show copy already on the site (`src/content/assistant.ts`). Typed questions go to `/api/assistant`, where Cloudflare Workers AI (Gemma 4) answers from published copy only (`src/lib/assistant-facts.ts`); change the site copy and the answers follow. Nothing typed is stored or logged. Answers that mention figures, prices, periods, contact details, stock or dealer claims are held back by a word filter, which cannot be perfect (`guard` in `src/lib/assistant-ai.ts`) and the published answer is shown instead, as it is when the AI is off, busy or fails. It also takes a part number or VIN to the request form in two clicks and never replaces a number already there. WhatsApp shows when `NEXT_PUBLIC_WHATSAPP` is set.
+- AI cost limits, in `cloudflare/migrations/0002_assistant.sql`: 8,000 neurons a day (Cloudflare gives 10,000 free, shared by every project on the account) and 20 questions an hour from one network. A question costs about 30. To switch the AI off, set `ASSISTANT_AI` to `off` in `wrangler.jsonc` and deploy. On a paid Workers plan, use by other projects could still pass the free share.
+- Photographs, changed in existing code: natural colour instead of nearly grey (`--pic-tone`), lighter overlays, on phones the coverage photographs sit above the words instead of behind them, the electronic device keeps its own colours on the blue panels, and the two halves on About open almost closed with no white gap.
+- Request form security, changed in existing code (`src/lib/origin.ts`): a request must come from exactly the configured `NEXT_PUBLIC_SITE_URL`. A missing address used to be accepted and a malformed one returned error 500; both now get an empty 403. If the site moves to a new domain, rebuild with the new address or the form will refuse requests. Worker preview addresses are turned off.
+- Fixed in existing code: the footer and contact page ignored a WhatsApp number when it was the only contact detail. The privacy draft now mentions the help panel.
+- Known, not fixed: if a request times out after it was saved and the visitor sends it again, two requests are stored.
 - Live database created on Supabase in Mumbai: all migrations applied and compared with the tested copy, private file storage made. Not connected to the website yet: it still needs the connection settings, three accounts and sign-up turned off.
 - `0006_search_path.sql`: rule functions look up names in a fixed place, as the Supabase security check advises. No rule changes. The check still lists the `catalogue` view; that is intended, because it shows visitors published parts without cost, price or stock.
 - Second five agent review (customers, motion, dashboard, security, search). New scroll-led sections, all driven by `src/components/Scrub.tsx`: "What we do" is four full panels that open over each other, About shows the two sides of the company closing like the logo, "How it works" is a stage that changes with the scroll, the industries picture follows the row being read (and now shows on phones), the Gulf map pulls back from the Emirates.
@@ -37,8 +43,8 @@ Last updated 25 December 2026.
 - Request form: part details survive a change of topic, typed text survives a language switch (kept in the tab for that one load, files excluded), a number sent from the hero opens with the topics folded, and focus lands clear of the header.
 - Phone: steady hero height between tabs, menu opens below the header, parts explorer stays inside its panel at 360 px, whole blueprint visible, larger tap areas in the footer and on activity links. Tyre buttons remain narrower than 44 px on phones; the ones that need attention are also listed full size below the drawing.
 - Accessibility scan (axe, WCAG 2.0 to 2.2 AA rules) on 24 December: 11 pages in English and Arabic, desktop light and phone dark, 44 views, no violations.
-- Cloudflare storage, not deployed yet: public requests and catalogue search use D1 (`cloudflare/migrations`, tests in `tests/cloudflare.test.ts`), files use R2, alerts use Email Routing. Existing behaviour changed: /login explains when the dashboard is not connected, and all production pages now send a Content Security Policy and Cross-Origin-Opener-Policy. Open: port the dashboard to D1, Workers AI helper.
-- Cloudflare Workers support, not deployed yet: on Workers each database transaction opens its own connection and the request limit reads Cloudflare's visitor address. Pages, catalogue search, form save and the request limit were tested in the local Workers runtime against Postgres.
+- Cloudflare storage, live on the temporary workers.dev address since 25 December 2026: public requests and catalogue search use D1 (`cloudflare/migrations`, tests in `tests/cloudflare.test.ts`), files use R2, alerts use Email Routing. Existing behaviour changed: /login explains when the dashboard is not connected, and all production pages now send a Content Security Policy and Cross-Origin-Opener-Policy. Open: port the dashboard to D1, Workers AI helper.
+- Cloudflare Workers support, live on the temporary workers.dev address since 25 December 2026 (the domain is not connected): on Workers each database transaction opens its own connection and the request limit reads Cloudflare's visitor address. Pages, catalogue search, form save and the request limit were tested in the local Workers runtime against Postgres.
 ## Done and tested
 - 9 main pages, 6 division pages, 14 activity and service pages, 3 legal drafts, all in English and Arabic
 - Quotation, supplier, distributor and contact forms, saved to the database with attachments
@@ -54,6 +60,6 @@ Last updated 25 December 2026.
 - Customer and supplier portals, RFQ tracking, tickets, warranty claims
 - Sales orders, shipments, invoices, quotation PDFs
 - Automatic reminder emails (reminders show on the overview and calendar)
-- AI assistant and photo identification
+- Photo identification
 - Careers and Insights pages: no content exists yet
 - Arabic dashboard

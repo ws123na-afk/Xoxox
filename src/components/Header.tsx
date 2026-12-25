@@ -42,7 +42,7 @@ export function Header({ locale }: { locale: Locale }) {
   }, [mega]);
   useEffect(() => {
     if (!open) return; const k = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); btn.current?.focus(); } };
-    addEventListener('keydown', k); document.body.style.overflow = 'hidden'; const page = document.querySelectorAll('main, footer'); page.forEach((n) => n.toggleAttribute('inert', true));
+    addEventListener('keydown', k); document.body.style.overflow = 'hidden'; const page = document.querySelectorAll('main, footer, .anum'); page.forEach((n) => n.toggleAttribute('inert', true));
     const m = matchMedia('(min-width: 1024px)'), shut = () => { if (m.matches) setOpen(false); }; m.addEventListener('change', shut); // the menu button is gone after turning a tablet
     return () => { removeEventListener('keydown', k); m.removeEventListener('change', shut); page.forEach((n) => n.removeAttribute('inert')); document.body.style.overflow = ''; };
   }, [open]);
