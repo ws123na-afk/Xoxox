@@ -159,3 +159,19 @@ test('website requests from D1 are copied once, keep their reference and time, a
   assert.deepEqual([after.reference, after.source_id, after.status], [r.reference, 'd1-req-1', 'in_progress']);
   await fails(as('A', "insert into enquiries(kind,name,email,source_id,reference) values('parts','x','x@x.x','fake','OMX-1')"), /permission denied/);
 });
+test('a lost authenticator is reset only when a second owner agrees', async () => {
+  const B = (await one('A', "select id from members where seat='B'")).id, A = (await one('A', "select id from members where seat='A'")).id;
+  await fails(as('A', 'insert into mfa_resets(member_id, reason) values($1, $2)', [A, 'my own']), /another owner/);
+  await fails(as('X', 'insert into mfa_resets(member_id, reason) values($1, $2)', [B, 'lost phone']), /row-level security/);
+  const r = await one('A', 'insert into mfa_resets(member_id, reason) values($1, $2) returning id', [B, 'lost phone']);
+  await fails(as('A', 'update mfa_resets set confirmed_by=$2 where id=$1', [r.id, A]), /second owner/);
+  await fails(as('B', 'update mfa_resets set confirmed_by=$2 where id=$1', [r.id, B]), /second owner/);
+  await fails(as('C', 'update mfa_resets set confirmed_by=$2 where id=$1', [r.id, A]), /own name/);
+  await fails(as('C', 'update mfa_resets set done_at=now() where id=$1', [r.id]), /permission denied/);
+  await fails(as('A', 'select app.finish_mfa_reset($1)', [r.id]), /not agreed by you/);
+  const C = (await one('C', "select id from members where seat='C'")).id; await as('C', 'update mfa_resets set confirmed_by=$2 where id=$1', [r.id, C]);
+  assert.equal((await as<{ u: string }>('C', 'select app.mfa_reset_user($1) u', [r.id]))[0].u, uid.B); assert.equal((await as<{ u: string | null }>('A', 'select app.mfa_reset_user($1) u', [r.id]))[0].u, null);
+  assert.equal((await as<{ u: string }>('C', 'select app.finish_mfa_reset($1) u', [r.id]))[0].u, uid.B);
+  await fails(as('C', 'select app.finish_mfa_reset($1)', [r.id]), /not agreed by you/);
+  assert.equal((await as('X', 'select 1 from mfa_resets')).length, 0);
+});
