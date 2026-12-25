@@ -55,14 +55,17 @@ export function EnquiryForm({ locale, fixed, service }: { locale: Locale; fixed?
   useEffect(() => { const pop = () => { moved.current = true; setStep(history.state?.omnexStep === 2 ? 2 : 1); }; addEventListener('popstate', pop); return () => removeEventListener('popstate', pop); }, []); // the browser's Back returns to the first half
   const back = useRef(false); const [brief, setBrief] = useState(false); const slot = `omnex-draft-${service ?? (short && fixed !== 'general' ? 'partner' : fixed) ?? 'quote'}`;
   const [names, setNames] = useState<string[]>([]);
-  const keep = () => { const f = form.current; if (!f) return; const d: Record<string, string> = {}; new FormData(f).forEach((v, k) => { if (typeof v === 'string' && v && !['locale', 'kind', 'website', 'consent'].includes(k)) d[k] = v; }); if ((f.elements.namedItem('files') as HTMLInputElement | null)?.files?.length) d._files = '1'; if (history.state?.omnexStep === 2) d._step = '2'; try { sessionStorage.setItem(slot, JSON.stringify(d)); } catch {} };
+  const fresh = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+  const key = useRef(''), sent = useRef(''); // one key per unchanged request: a retry after a dropped connection sends the same key, so the server returns the first reference; any edit gets a new key
+  const sign = (fd: FormData) => JSON.stringify([...fd].map(([k, v]) => [k, typeof v === 'string' ? v : `${v.name}:${v.size}:${v.lastModified}`])); // the whole request, compared exactly, so no edit can pass for a retry
+  const keep = () => { const f = form.current; if (!f) return; const d: Record<string, string> = {}; new FormData(f).forEach((v, k) => { if (typeof v === 'string' && v && !['locale', 'kind', 'website', 'consent'].includes(k)) d[k] = v; }); if ((f.elements.namedItem('files') as HTMLInputElement | null)?.files?.length) d._files = '1'; if (history.state?.omnexStep === 2) d._step = '2'; if (key.current) { d._key = key.current; d._sig = sent.current; } try { sessionStorage.setItem(slot, JSON.stringify(d)); } catch {} };
   const forget = () => { try { sessionStorage.removeItem(slot); } catch {} };
   useEffect(() => { // what was typed is kept in this tab only, until the request is sent, so following a link or changing language loses nothing
     try {
       const d = JSON.parse(sessionStorage.getItem(slot) ?? '{}') as Record<string, string>; const asked = new URLSearchParams(location.search);
       if (!fixed && !asked.has('activity') && !asked.has('kind') && topics.some((x) => x.id === d.topic)) setTopic(d.topic); if (d.category && !asked.has('category')) setCat(d.category);
       for (const [k, v] of Object.entries(d)) { const el = form.current?.elements.namedItem(k); if (k !== 'topic' && k !== 'category' && el instanceof HTMLElement && 'value' in el && !(el as HTMLInputElement).value) (el as HTMLInputElement).value = v; }
-      if (d._files) setErr({ files: tr(L.lost, locale) }); if (d._step && history.state?.omnexStep === 2) setStep(2);
+      if (d._key && /^[A-Za-z0-9-]{16,64}$/.test(d._key)) { key.current = d._key; sent.current = d._sig ?? ''; } if (d._files) setErr({ files: tr(L.lost, locale) }); if (d._step && history.state?.omnexStep === 2) setStep(2);
     } catch {}
   }, [slot, fixed, locale]);
   useEffect(() => { if (ref) done.current?.focus(); else if (back.current) { back.current = false; (head.current ?? (form.current?.elements.namedItem('name') as HTMLElement | null))?.focus(); } }, [ref]);
@@ -86,10 +89,11 @@ export function EnquiryForm({ locale, fixed, service }: { locale: Locale; fixed?
     setErr(x); const first = (short ? ['name', 'email', 'message', 'files', 'consent'] as const : ['parts', 'message', 'files', 'name', 'email', 'consent'] as const).find((k) => x[k]);
     if (first) { if (!short && ['parts', 'files', 'message'].includes(first)) go(1); focus(first === 'parts' ? 'part_number' : first); return; }
     if (process.env.NEXT_PUBLIC_PREVIEW) { setErr({ form: t(L.prev) }); return; }
+    fd.delete('key'); const s = sign(fd); if (!key.current || s !== sent.current) { key.current = fresh(); sent.current = s; } fd.set('key', key.current); keep();
     setBusy(true); who.current = Object.fromEntries(['name', 'email', 'company', 'phone', 'country'].map((k) => [k, v(k)]));
     try {
       const r = await fetch('/api/enquiries', { method: 'POST', body: fd }); const j = await r.json().catch(() => ({}));
-      if (r.ok && j.reference) { setRef(j.reference); setStep(1); setNames([]); forget(); if (history.state?.omnexStep) history.replaceState({ omnexStep: 1 }, ''); }
+      if (r.ok && j.reference) { setRef(j.reference); setStep(1); setNames([]); forget(); key.current = ''; sent.current = ''; if (history.state?.omnexStep) history.replaceState({ omnexStep: 1 }, ''); }
       else if (j.error === 'fields') { setErr({ email: t(L.eMail) }); focus('email'); } else setErr({ form: t(r.status === 429 ? L.eRate : j.error === 'files' ? L.eFile : L.eSrv) });
     } catch { setErr({ form: t(L.eSrv) }); } finally { setBusy(false); }
   }

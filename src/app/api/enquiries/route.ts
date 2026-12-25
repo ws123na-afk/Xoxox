@@ -4,7 +4,7 @@ import { readCapped } from '@/lib/body';
 import { isLocal } from '@/lib/db';
 import { networkHash } from '@/lib/network';
 import { trustedOrigin } from '@/lib/origin';
-import { overLimit, saveRequest } from '@/lib/requests';
+import { overLimit, priorRequest, saveRequest } from '@/lib/requests';
 import { enquirySchema } from '@/lib/enquiry-schema';
 import { MAX_BYTES, MAX_FILES, sniff } from '@/lib/enquiry';
 import { drop, put } from '@/lib/storage';
@@ -22,9 +22,12 @@ export async function POST(req: NextRequest) {
   const hash = networkHash(req.headers); if (!hash) return no(500, 'save');
   const e = p.data; const keys: string[] = [];
   try {
+    const prior = await priorRequest(e.key); if (prior) return NextResponse.json({ reference: prior }); // a retried Send: same answer, nothing saved twice
     if (await overLimit(hash)) return no(429, 'rate');
     for (const f of files) keys.push(await put(f.b, f.mime!));
     const reference = await saveRequest(e, hash, files.map((f, i) => ({ name: f.name, mime: f.mime!, size: f.size, path: keys[i] })));
     await notifyEnquiry(reference, e.kind).catch((x) => console.error('mail', x)); return NextResponse.json({ reference }, { status: 201 });
-  } catch (x) { console.error('enquiry', x); await Promise.all(keys.map(drop)); return /\brate\b/.test(String((x as Error)?.message)) ? no(429, 'rate') : no(500, 'save'); }
+  } catch (x) {
+    await Promise.all(keys.map(drop)); const twin = /submit_key/.test(String((x as Error)?.message)) ? await priorRequest(e.key).catch(() => null) : null; if (twin) return NextResponse.json({ reference: twin }); // two presses arrived at once
+    console.error('enquiry', x); return /\brate\b/.test(String((x as Error)?.message)) ? no(429, 'rate') : no(500, 'save'); }
 }

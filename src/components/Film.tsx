@@ -41,26 +41,27 @@ export function Film({ locale: l }: { locale: Locale }) {
   useEffect(() => { dispatchEvent(new CustomEvent('omnex:film', { detail: tone })); }, [tone]);
   useLayoutEffect(() => { // before the first paint of the live layout, or all panels flash on top of each other
     const el = root.current; if (!live || !el) return; gsap.registerPlugin(ScrollTrigger);
+    let W = el.clientWidth, H = innerHeight, lastAt = -1, lastTone = ''; // measured on resize only: reading the width inside a frame forces the browser to lay the page out again
     const shots = [...el.querySelectorAll<HTMLElement>('.film-shot')], words = [...el.querySelectorAll<HTMLElement>('.film-words')], core = el.querySelector<HTMLElement>('.film-core')!; const o = { v: 0, gap: 1 };
     const draw = () => {
-      const v = o.v; setAt(Math.round(Math.max(v - 0.2, 0))); setTone(v > 0.38 ? 'dark' : 'light');
+      const v = o.v; const at = Math.round(Math.max(v - 0.2, 0)), tn = v > 0.38 ? 'dark' : 'light'; if (at !== lastAt) setAt((lastAt = at)); if (tn !== lastTone) setTone((lastTone = tn)); // React is told only when the chapter or tone changes
       el.style.setProperty('--wash', String(ease((v - 0.28) / 0.14)));
       shots.forEach((n, i) => {
         const t = ease((v - i - (i ? 0.4 : 0.12)) / (i ? 0.6 : 0.55)); n.style.visibility = (t > 0 || i === 0) && ease((v - i - 1.4) / 0.6) < 1 ? 'visible' : 'hidden';
         if (i === 0) {
-          const w = el.clientWidth, h = innerHeight, x = arrows(w, h, t, o.gap * w * 0.16, rtl), c = x.k * 9.5 * (1 - o.gap) * Math.max(1 - t * 4, 0); n.style.clipPath = t === 1 ? 'none' : x.clip; n.style.setProperty('--shade', String(ease((v - 0.28) / 0.24)));
+          const w = W, h = H, x = arrows(w, h, t, o.gap * w * 0.16, rtl), c = x.k * 9.5 * (1 - o.gap) * Math.max(1 - t * 4, 0); n.style.clipPath = t === 1 ? 'none' : x.clip; n.style.setProperty('--shade', String(ease((v - 0.28) / 0.24)));
           n.style.opacity = String(Math.min((1 - o.gap) * 3, 1)); core.style.cssText = `width:${c}px;height:${c}px;transform:translate(${x.cx - c / 2}px,${x.cy - c / 2}px) rotate(45deg)`;
         } else { const e = 125 - t * 125, m = (x: number) => `${rtl ? 100 - x : x}%`; n.style.clipPath = t === 1 ? 'none' : `polygon(${m(e)} 0,${m(125)} 0,${m(125)} 100%,${m(e)} 100%,${m(e - 25)} 50%)`; }
         const pic = n.querySelector<HTMLElement>('.film-pic'); if (pic) pic.style.scale = String(1.12 - 0.12 * ease((v - i - 0.1) / 1.3));
       });
       words.forEach((n, i) => { const d = v - i; const k = Math.min(Math.max(((!i ? 0.3 : d > 0 ? 0.44 : 0.36) - Math.abs(d)) / 0.16, 0), 1); n.style.opacity = String(k); n.style.setProperty('--in', String(d > 0 ? 1 : k)); n.style.translate = `0 ${d > 0 ? d * -110 : 0}px`; n.style.pointerEvents = k > 0.5 ? '' : 'none'; });
     };
-    const tw = gsap.to(o, { v: 4, ease: 'none', onUpdate: draw, scrollTrigger: { trigger: el, start: 'top top', end: 'bottom bottom', scrub: 0.5 } }); const enter = gsap.to(o, { gap: 0, duration: 1.1, ease: 'expo.out', onUpdate: draw }); draw(); addEventListener('resize', draw);
+    const tw = gsap.to(o, { v: 4, ease: 'none', onUpdate: draw, scrollTrigger: { trigger: el, start: 'top top', end: 'bottom bottom', scrub: 0.5 } }); const enter = gsap.to(o, { gap: 0, duration: 1.1, ease: 'expo.out', onUpdate: draw }); const size = () => { W = el.clientWidth; H = innerHeight; draw(); }; draw(); addEventListener('resize', size);
     // a link reached with the keyboard brings its chapter with it
     let last = 0; const focus = (e: FocusEvent) => { const n = e.target as Element, i = words.findIndex((x) => x.contains(n)); if (i < 0 || !n.matches(':focus-visible')) return;
       const top = el.getBoundingClientRect().top + scrollY, span = el.offsetHeight - innerHeight; if (i !== last || Math.abs(((scrollY - top) / span) * 4 - i) > 0.25) scrollTo({ top: top + (span * i) / 4 }); last = i; };
     el.addEventListener('focusin', focus);
-    return () => { removeEventListener('resize', draw); el.removeEventListener('focusin', focus); setTone('light'); setAt(0); el.style.removeProperty('--wash'); core.style.cssText = ''; el.querySelectorAll<HTMLElement>('.film-pic').forEach((n) => n.style.removeProperty('scale')); enter.kill(); tw.scrollTrigger?.kill(); tw.kill(); [...shots, ...words].forEach((n) => ['visibility', 'clip-path', 'opacity', 'translate', 'pointer-events', '--in', '--shade'].forEach((k) => n.style.removeProperty(k))); };
+    return () => { removeEventListener('resize', size); el.removeEventListener('focusin', focus); setTone('light'); setAt(0); el.style.removeProperty('--wash'); core.style.cssText = ''; el.querySelectorAll<HTMLElement>('.film-pic').forEach((n) => n.style.removeProperty('scale')); enter.kill(); tw.scrollTrigger?.kill(); tw.kill(); [...shots, ...words].forEach((n) => ['visibility', 'clip-path', 'opacity', 'translate', 'pointer-events', '--in', '--shade'].forEach((k) => n.style.removeProperty(k))); };
   }, [live, rtl]);
   const go = (i: number) => { const el = root.current; if (!el) return; const top = el.getBoundingClientRect().top + scrollY; scrollTo({ top: top + ((el.offsetHeight - innerHeight) * i) / 4 }); };
   return <section ref={root} className="film" data-live={live || undefined} aria-label="OMNEX">
@@ -72,9 +73,9 @@ export function Film({ locale: l }: { locale: Locale }) {
       <div className="film-words film-open" style={{ '--n': 1 } as CSSProperties}><div className="shell"><div className="film-copy">
         <h1><Rise lines>{open.h[l]}</Rise></h1><p>{open.p[l]}</p>
         <form action={`/${l}/quote`} className="lookup"><MagnifyingGlass size={22} aria-hidden /><input name="kind" type="hidden" value="parts" /><input name="number" dir="auto" maxLength={60} aria-label={open.field[l]} placeholder={open.field[l]} /><button>{open.go[l]}</button></form>
-        <Link className="film-alt" href={`/${l}/quote?activity=it-consultancy`}>{open.other[l]}</Link>
+        <Link prefetch={false} className="film-alt" href={`/${l}/quote?activity=it-consultancy`}>{open.other[l]}</Link>
       </div></div></div>
-      {chapters.map((c, i) => <div key={c.to} className={`film-words night ${i === 3 ? 'film-plain-words' : ''}`} style={{ '--n': i + 2 } as CSSProperties}><div className="shell"><div className="film-copy"><h2><Rise>{c.h[l]}</Rise></h2><p>{c.p[l]}</p>{i === 3 && <ul className="film-list">{inArea('systems').map((x, n) => <li key={x.slug} style={{ '--i': n } as CSSProperties}><Link href={`/${l}/services/${x.slug}`}>{x.t[l]}</Link></li>)}</ul>}<Link className="route" href={`/${l}/${c.to}`}>{c.a[l]}</Link></div></div></div>)}
+      {chapters.map((c, i) => <div key={c.to} className={`film-words night ${i === 3 ? 'film-plain-words' : ''}`} style={{ '--n': i + 2 } as CSSProperties}><div className="shell"><div className="film-copy"><h2><Rise>{c.h[l]}</Rise></h2><p>{c.p[l]}</p>{i === 3 && <ul className="film-list">{inArea('systems').map((x, n) => <li key={x.slug} style={{ '--i': n } as CSSProperties}><Link prefetch={false} href={`/${l}/services/${x.slug}`}>{x.t[l]}</Link></li>)}</ul>}<Link prefetch={false} className="route" href={`/${l}/${c.to}`}>{c.a[l]}</Link></div></div></div>)}
       <div className={`film-nav shell ${tone !== 'light' ? 'night' : ''}`} role="group" aria-label={T('What we supply', 'ما نقدمه')[l]}>{chapters.map((c, i) => <button key={c.to} type="button" aria-pressed={at === i + 1} onClick={() => go(i + 1)}><span>{c.tab[l]}</span></button>)}</div>
     </div>
   </section>;
