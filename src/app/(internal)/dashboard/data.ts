@@ -4,8 +4,8 @@ export const DUE = "coalesce(t.due_date, (select launch_date from settings) + t.
 /** Deadline of a setup item: an exact date, or its day on the 30-day roadmap. */
 export const SETUP_DUE = "coalesce(t.due_date, (select setup_starts from settings) + t.day_to - 1)";
 export const settings = async (q: Q) => (await q<Settings>('select launch_date, setup_starts, spend_threshold from settings'))[0];
-/** Approved and settled entries only, net of VAT. */
-export const pnl = (q: Q, from: string, to: string) => q<{ division: string; income: string; expense: string }>("select division, coalesce(sum(amount) filter (where kind='income'),0)::text income, coalesce(sum(amount) filter (where kind='expense'),0)::text expense from ledger where status in ('approved','settled') and archived_at is null and entry_date between $1 and $2 group by division order by division", [from, to]);
+/** Approved and settled entries, issued invoices net of credit notes, and recorded supplier bills, all before VAT (view pnl_lines in 0011). */
+export const pnl = (q: Q, from: string, to: string) => q<{ division: string; income: string; expense: string }>("select division, coalesce(sum(amount) filter (where kind='income'),0)::text income, coalesce(sum(amount) filter (where kind='expense'),0)::text expense from pnl_lines where entry_date between $1 and $2 group by division order by division", [from, to]);
 export type Item = { d: string; what: string; type: string; href: string };
 /** Every dated item in the company, in one list. */
 export const agenda = (q: Q, from: string, to: string) => q<Item>(`select * from (
