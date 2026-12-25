@@ -3,7 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { signInReady, asMember, localSignIn, requireMember, signOut, supabase } from '@/lib/auth';
 import { friendly, isLocal } from '@/lib/db';
-import { bySlug, parse } from '@/lib/resources';
+import { bySlug, parse, resources } from '@/lib/resources';
 import { drop, put } from '@/lib/storage';
 import { MAX_BYTES, sniff } from '@/lib/enquiry';
 
@@ -50,7 +50,7 @@ export async function statusAction(slug: string, id: string, _: State, fd: FormD
 }
 export async function archiveAction(slug: string, id: string): Promise<void> { const r = bySlug(slug); if (!r?.archive || !ID.test(id)) return; const x = await run(() => asMember(async (q) => { await q(`update public.${r.table} set archived_at=now() where id=$1`, [id]); }), ''); if (!x?.error) redirect(`/dashboard/${slug}`); }
 export async function voteAction(id: string, _: State, fd: FormData): Promise<State> { const c = String(fd.get('choice')); if (!ID.test(id) || !['approve', 'reject'].includes(c)) return { error: 'Choose approve or reject.' }; const note = String(fd.get('comment') ?? '').trim().slice(0, 1000); if (c === 'reject' && !note) return { error: 'Say why you are rejecting it, so the others can respond.' }; return run(() => asMember(async (q) => { await q('insert into public.votes (decision_id, choice, comment) values ($1,$2,$3)', [id, c, note || null]); }), 'Your vote is recorded. Votes cannot be changed.'); }
-export async function commentAction(table: string, id: string, _: State, fd: FormData): Promise<State> { const b = String(fd.get('body') ?? '').trim(); if (!['tasks', 'decisions', 'ledger', 'setup_items'].includes(table) || !ID.test(id)) return { error: 'Unknown record.' }; if (!b) return { error: 'Write something first.' }; return run(() => asMember(async (q) => { await q('insert into public.comments (table_name, row_id, body) values ($1,$2,$3)', [table, id, b.slice(0, 4000)]); }), 'Comment added.'); }
+export async function commentAction(table: string, id: string, _: State, fd: FormData): Promise<State> { const b = String(fd.get('body') ?? '').trim(); if (!resources.some((r) => r.comments && r.table === table) || !ID.test(id)) return { error: 'Unknown record.' }; if (!b) return { error: 'Write something first.' }; return run(() => asMember(async (q) => { await q('insert into public.comments (table_name, row_id, body) values ($1,$2,$3)', [table, id, b.slice(0, 4000)]); }), 'Comment added.'); }
 export async function dependencyAction(id: string, _: State, fd: FormData): Promise<State> { const d = String(fd.get('depends_on')); if (!ID.test(id) || !ID.test(d)) return { error: 'Choose a task.' }; return run(() => asMember(async (q) => { await q('insert into public.task_dependencies values ($1,$2)', [id, d]); }), 'Dependency added.'); }
 export async function setupDependencyAction(id: string, _: State, fd: FormData): Promise<State> {
   const add = String(fd.get('depends_on') ?? ''), off = String(fd.get('remove') ?? ''); if (!ID.test(id) || !ID.test(off || add)) return { error: 'Choose an item.' };
