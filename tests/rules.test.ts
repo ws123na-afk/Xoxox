@@ -159,3 +159,56 @@ test('website requests from D1 are copied once, keep their reference and time, a
   assert.deepEqual([after.reference, after.source_id, after.status], [r.reference, 'd1-req-1', 'in_progress']);
   await fails(as('A', "insert into enquiries(kind,name,email,source_id,reference) values('parts','x','x@x.x','fake','OMX-1')"), /permission denied/);
 });
+
+// --- agreements ---
+let docs = 0;
+/** The table hides the value from everyone's direct reads, so write with `returning id` as the app does and read back from agreement_list. */
+const ag = async (w: Who, sql: string, p: unknown[] = []) => { const [r] = await as<Row>(w, `${sql} returning id`, p); return (await as<{ j: Row }>(w, 'select to_jsonb(l) j from agreement_list l where id=$1', [r.id]))[0].j; };
+const agreement = async (w: Who, extra = '', cols = '') => { const c = await ins('A', "insert into customers(name) values('Agreement client')"); return ag(w, `insert into agreements(title,kind,customer_id${cols}) values('Supply terms','customer',$1${extra})`, [c.id]); };
+const attach = (w: Who, id: string) => ins(w, "insert into files(name,mime,size,path,folder,agreement_id) values('signed.pdf','application/pdf',10,$2,'commercial',$1)", [id, `agreement-${++docs}`]);
+const signedAgreement = async (renewal: string, starts: string, term = 12) => { const a = await agreement('A', `,'${renewal}','${starts}',${term},30`, ',renewal,starts_on,term_months,notice_days'); await attach('A', a.id); await as('A', "update agreements set status='in_review' where id=$1", [a.id]); await as('B', "update agreements set status='signed' where id=$1", [a.id]); return a.id; };
+test('agreements: end date and notice deadline are worked out from the term and cannot drift', async () => {
+  const a = await agreement('A', ",'2027-01-01',12,'2031-05-05',60", ',starts_on,term_months,ends_on,notice_days'); assert.deepEqual([a.ends_on, a.notice_by, a.party, a.status], ['2027-12-31', '2027-11-01', 'customer', 'draft']);
+  const b = await ag('A', "update agreements set term_months=24, ends_on='2020-01-01' where id=$1", [a.id]); assert.deepEqual([b.ends_on, b.notice_by], ['2028-12-31', '2028-11-01']);
+  const c = await ag('A', 'update agreements set term_months=null, ends_on=$2, notice_days=10 where id=$1', [a.id, '2027-06-30']); assert.deepEqual([c.ends_on, c.notice_by], ['2027-06-30', '2027-06-20']);
+  await fails(as('A', "update agreements set renewal='auto_renew' where id=$1", [a.id]), /needs its term/); await fails(as('A', "update agreements set renewal='evergreen', term_months=12 where id=$1", [a.id]), /has no term/);
+  await fails(as('A', "update agreements set party_name='Also them' where id=$1", [a.id]), /one counterparty/); await fails(as('A', "update agreements set term_months=6, starts_on=null where id=$1", [a.id]), /start date/);
+});
+test('agreements: signing needs the signed document, both dates and a shareholder who did not prepare it', async () => {
+  const a = await agreement('A', ",'2027-01-01',12", ',starts_on,term_months'); await fails(as('A', "update agreements set status='signed' where id=$1", [a.id]), /draft to review/);
+  await as('A', "update agreements set status='in_review' where id=$1", [a.id]); await fails(as('B', "update agreements set status='signed' where id=$1", [a.id]), /signed document first/);
+  await attach('B', a.id); await fails(as('B', "update agreements set status='signed' where id=$1", [a.id]), /another shareholder/);
+  await fails(as('C', "update agreements set status='signed', terms='changed while signing' where id=$1", [a.id]), /another shareholder/);
+  const nodate = await agreement('A'); await attach('A', nodate.id); await as('A', "update agreements set status='in_review' where id=$1", [nodate.id]); await fails(as('B', "update agreements set status='signed' where id=$1", [nodate.id]), /start date/);
+  const s = await ag('C', "update agreements set status='signed' where id=$1", [a.id]); const c = (await as<Row>('C', "select id from members where seat='C'"))[0]; assert.deepEqual([s.status, s.signed_by], ['signed', c.id]);
+  assert.equal((await as('A', "select 1 from audit_log where row_id=$1 and changes ? 'document'", [a.id])).length, 1);
+});
+test('agreements: a signed agreement and its documents are locked', async () => {
+  const id = await signedAgreement('fixed', '2027-01-01'); await as('A', "update agreements set ends_on='2040-01-01' where id=$1", [id]); assert.equal((await as<Row>('A', 'select ends_on::text e from agreements where id=$1', [id]))[0].e, '2027-12-31'); const f = (await as<Row>('A', 'select id from files where agreement_id=$1', [id]))[0];
+  for (const set of ["terms='new'", 'value=1', 'notice_days=5', 'term_months=36', "starts_on='2027-02-01'", "renewal='evergreen', term_months=null", 'archived_at=now()']) await fails(as('A', `update agreements set ${set} where id=$1`, [id]), /cannot be changed|stays on record/);
+  await as('A', 'update agreements set remind_days=60 where id=$1', [id]); await fails(as('A', "update agreements set status='draft' where id=$1", [id]), /moves from draft/);
+  await fails(as('A', 'update files set agreement_id=null where id=$1', [f.id]), /stays with the agreement/); await fails(as('A', 'update files set archived_at=now() where id=$1', [f.id]), /stays on record/);
+});
+test('agreements: terminating needs a reason and is final', async () => {
+  const id = await signedAgreement('fixed', '2027-01-01'); await fails(as('A', "update agreements set status='terminated' where id=$1", [id]), /why the agreement ends/);
+  await as('A', "update agreements set terminated_reason='Customer closed its fleet' where id=$1", [id]); const t = await ag('A', "update agreements set status='terminated' where id=$1", [id]); assert.equal(t.status, 'terminated'); assert.ok(t.terminated_on);
+  for (const set of ["terminated_reason='other'", "status='signed'", 'remind_days=5', "terms='x'"]) await fails(as('B', `update agreements set ${set} where id=$1`, [id]), /final/);
+  await fails(attach('A', id), /has ended/); const d = await agreement('A'); await fails(as('A', "update agreements set terminated_reason='x' where id=$1", [d.id]), /only on a signed/);
+});
+test('agreements: staff see agreements but never their value', async () => {
+  const a = await agreement('A', ',125000', ',value'); await db.query("insert into auth.users values ('00000000-0000-4000-8000-0000000000ee','staff@test.local') on conflict do nothing"); await db.query("insert into members(user_id,role,display_name) values('00000000-0000-4000-8000-0000000000ee','staff','Staff') on conflict do nothing");
+  assert.equal((await as<Row>('B', 'select value from agreement_list where id=$1', [a.id]))[0].value, '125000.00'); const me = uid.X; (uid as Record<string, string>).X = '00000000-0000-4000-8000-0000000000ee';
+  try {
+    await fails(as('X', 'select value from agreements'), /permission denied/); await fails(as('X', 'select * from agreements'), /permission denied/);
+    const r = await as<Row>('X', 'select title, value from agreement_list where id=$1', [a.id]); assert.equal(r[0].title, 'Supply terms'); assert.equal(r[0].value, null); assert.equal((await as<Row>('X', 'select app.agreement_value($1) v', [a.id]))[0].v, null);
+    await fails(as('X', "insert into agreements(title,kind,party_name) values('x','nda','y')"), /row-level security/); assert.equal((await as('X', 'update agreements set value=1 where id=$1 returning id', [a.id])).length, 0);
+  } finally { (uid as Record<string, string>).X = me; }
+});
+test('agreements: an automatic renewal rolls forward in the list instead of being edited by hand', async () => {
+  const end = async (renewal: string, on: string) => (await as<Row>('A', "select app.agreement_period_end('2024-03-15', 12, '2025-03-14', $1, $2)::text e", [renewal, on]))[0].e;
+  assert.equal(await end('auto_renew', '2026-12-25'), '2027-03-14'); assert.equal(await end('auto_renew', '2027-03-14'), '2027-03-14'); assert.equal(await end('auto_renew', '2027-03-15'), '2028-03-14'); assert.equal(await end('fixed', '2026-12-25'), '2025-03-14');
+  const auto = await signedAgreement('auto_renew', '2020-01-01'), fixed = await signedAgreement('fixed', '2020-01-01');
+  const row = async (id: string) => (await as<Row>('A', "select ends_on::text stored, ends::text ends, notice::text notice, standing, (ends >= (now() at time zone 'Asia/Dubai')::date) future from agreement_list where id=$1", [id]))[0];
+  const a = await row(auto), f = await row(fixed); assert.equal(a.stored, '2020-12-31'); assert.equal(f.ends, '2020-12-31'); assert.equal(f.standing, 'ended');
+  assert.equal(a.future, true); assert.match(a.ends, /-12-31$/); assert.notEqual(a.standing, 'ended'); assert.equal(Date.parse(a.ends) - Date.parse(a.notice), 30 * 864e5);
+});
