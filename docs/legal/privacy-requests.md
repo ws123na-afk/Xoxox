@@ -1,8 +1,13 @@
 # Privacy request procedure (draft)
 
-For requests from a person about their own personal data: access, a copy (including in a common electronic format), correction, erasure, restriction, objection, and withdrawal of consent. Based on Federal Decree-Law No. 45 of 2021. The targets below are company targets proposed in the owner's legal review, not statutory deadlines.
+For requests from a person about their own personal data: access, a copy (including in a common electronic format), correction, erasure, restriction, objection, and withdrawal of consent. Based on Federal Decree-Law No. 45 of 2021. Proposed company settings from the owner's legal review of 25 December 2026, **still to be confirmed by the owners**.
 
-## Targets
+## Roles
+- **Privacy representative:** the company manager. This is an operational role. It does not designate a statutory Data Protection Officer; whether one is needed is for the lawyer to confirm once the executive regulations are issued.
+- **Erasure approval:** two different people, the manager and one designated shareholder. The number is the D1 setting `erase_approvals` (default 2, never below 1). Approvals older than `erase_approval_days` (default 7) no longer count.
+- **Avoiding delay:** if the designated shareholder has not answered within 5 business days, any other owner may give the second approval. If only one owner can be reached and the 30-day target is at risk, the owners may lower `erase_approvals` to 1 for that request, record why in the privacy log, and set it back after.
+
+## Targets (company targets, not statutory deadlines)
 | Step | Target |
 |---|---|
 | Acknowledge the request | 2 business days |
@@ -12,17 +17,21 @@ For requests from a person about their own personal data: access, a copy (includ
 ## Steps
 1. **Receive.** Requests come by email, WhatsApp or phone. Whoever receives one writes it down the same day: date, channel, what is asked, and the request reference if the person has one. Do not ask the person to explain why.
 2. **Confirm identity.** Reply from the business mailbox to the email address stored on the request, or ask for the reference and one detail only the sender would know. Never ask for an identity document unless there is a real doubt, and delete it once checked.
-3. **Find the data.** Look in: the request in D1 and its files in R2, the copy in the dashboard database, emails and WhatsApp messages, quotations and invoices. Note each place.
-4. **Check what must be kept.** Keep, and do not erase, records needed for an order, an invoice or tax record, an open dispute or claim, or another legal duty. In D1 this is the `keep_reason` field (order, dispute, legal), which needs a logged reason.
+3. **Find every copy.** D1 request and its R2 files; the dashboard database copy (Supabase), if request copying is switched on; the request alert email in the team mailbox; emails and WhatsApp messages with the person; quotations, invoices and exports.
+4. **Check what must be kept.** Never erase records needed for an order or contract, an invoice or tax record (VAT at least 5 years, corporate tax at least 7 years, where they apply), an open dispute or claim, an investigation, or another legal duty. In D1 this is `keep_reason` (order, contract, dispute, investigation, legal); setting or clearing it needs a logged reason.
 5. **Act.**
-   - Access or copy: send the data found, in a readable file. Leave out other people's data and internal notes that are not about the person.
+   - Access or copy: send the data found, in a readable file. Leave out other people's data.
    - Correction: correct it and say what changed.
-   - Erasure: if nothing must be kept, log the erasure (who and why) and erase. In D1 the database refuses an erasure that is not logged, is partial, or is on a request that must be kept. Also delete the stored files from R2 and the dashboard copy, and delete or archive related emails and messages.
+   - Erasure: see below.
    - Restriction or objection: set a keep reason or mark the record so it is used only for the kept purpose.
-   - Consent withdrawal: stop the processing that relied on consent. (No marketing exists today.)
-6. **Reply** in the language the person used. If any part is refused because the law requires keeping a record or because the data is needed for a legal claim, say so and say which part.
-7. **Record** the outcome in the privacy log (`privacy_log` in D1: action, who, reason). The log cannot be changed or deleted.
+   - Consent withdrawal: add a `consents` row with `given = 0`. (No marketing exists today.)
+6. **Reply** in the language the person used. If any part is refused because the law requires keeping a record or the data is needed for a legal claim, say so and which part.
+7. **Record** every action in the privacy log (`privacy_log`: action, who, reason). It cannot be changed or deleted.
 8. **Complaints.** If the person is not satisfied, tell them they can complain to the UAE Data Office.
 
-## Who does what
-The owners decide who handles privacy requests and who may approve an erasure. Until they do, any owner may handle a request, and an erasure needs a second owner to agree.
+## Erasure, everywhere
+1. Two approvals in the privacy log (`approveErasure` in `src/lib/erasure.ts`).
+2. `eraseRequest`: D1 erases the personal details in place (the database refuses anything partial, unapproved or held), then the R2 files are deleted and `files_removed` is logged. If a file deletion fails, the request stays in `erasures_unfinished`; run it again.
+3. Delete the dashboard copy, the alert email and any messages or exports, then `confirmCopiesRemoved`.
+4. **Backups.** D1 keeps a restorable history for 7 days (Workers Free) or 30 days (Workers Paid). Erased details stay in that history until it expires and are then gone for good; Supabase backups follow its plan's backup period. The website code makes no other backups; if an owner exports data, that export is a copy to erase too. Never restore an older copy without first noting the references erased since then, and erase them again straight after the restore, because a restore also rolls back the privacy log. Keep that list (references and dates only, no personal details) in `private/`.
+5. **Caches.** Requests are shown only in the staff dashboard. Check, when the dashboard goes live, that its pages are not stored by any shared cache. Browsers keep the form draft only until it is sent.
