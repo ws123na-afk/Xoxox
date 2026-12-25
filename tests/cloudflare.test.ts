@@ -27,6 +27,7 @@ test('D1 keeps one request per submit key and lets old callers send without one'
 const log = (db: DatabaseSync, id: string, action: string, by = 'A', reason = 'customer asked') => db.prepare('insert into privacy_log (enquiry_id, action, by, reason) values (?,?,?,?)').run(id, action, by, reason);
 const approve = (db: DatabaseSync, id: string) => { log(db, id, 'erase', 'Manager'); log(db, id, 'erase', 'Shareholder B'); };
 const erase = (db: DatabaseSync, id: string) => db.prepare("update enquiries set name='[erased]', email='[erased]', ip_hash='erased', company=null, phone=null, country=null, vin=null, message=null, internal_note=null, erased_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') where id=?").run(id);
+const setting = (db: DatabaseSync, key: string, value: number | null) => { db.prepare("insert into settings_changes (key, value, proposed_by, reason, approved_by, approved_at) values (?, ?, 'Manager', 'test', 'Shareholder B', strftime('%Y-%m-%dT%H:%M:%fZ','now'))").run(key, value); db.prepare('update privacy_settings set value = ? where key = ?').run(value, key); };
 const row = (db: DatabaseSync, id: string) => db.prepare('select * from enquiries where id=?').get(id) as Record<string, unknown>;
 
 test('D1 keeps the acknowledged privacy version once set', () => {
@@ -46,10 +47,10 @@ test('D1 stale approvals do not count, and the number of approvers is a setting 
   const db = fresh(); add(db, 'a');
   db.prepare("insert into privacy_log (at, enquiry_id, action, by, reason) values ('2020-01-01T00:00:00.000Z','a','erase','Shareholder B','old')").run();
   log(db, 'a', 'erase', 'Manager'); assert.throws(() => erase(db, 'a'), /Not enough approvals/);
-  assert.throws(() => db.exec("update privacy_settings set value=0 where key='erase_approvals'"), /CHECK|At least one/);
-  assert.throws(() => db.exec("update privacy_settings set value=null where key='erase_approvals'"), /At least one/);
+  assert.throws(() => setting(db, 'erase_approvals', 0), /CHECK|At least one/);
+  assert.throws(() => setting(db, 'erase_approvals', null), /At least one/);
   assert.throws(() => db.exec("delete from privacy_settings where key='erase_approvals'"), /not removed/);
-  db.exec("update privacy_settings set value=1 where key='erase_approvals'"); erase(db, 'a'); assert.equal(row(db, 'a').name, '[erased]');
+  setting(db, 'erase_approvals', 1); erase(db, 'a'); assert.equal(row(db, 'a').name, '[erased]');
 });
 test('D1 refuses a partial erasure', () => {
   const db = fresh(); add(db, 'a'); db.exec("update enquiries set phone='050' where id='a'"); approve(db, 'a');
@@ -75,7 +76,8 @@ test('D1 erased requests are frozen, file names cleared, new files refused, and 
   const open = () => db.prepare('select id, files_pending, copies_pending from erasures_unfinished').all() as { id: string; files_pending: number; copies_pending: number }[];
   assert.deepEqual(open().map((r) => [r.id, r.files_pending, r.copies_pending]), [['a', 1, 1]]);
   log(db, 'a', 'files_removed', 'Manager', 'R2 objects deleted'); assert.deepEqual(open().map((r) => [r.files_pending, r.copies_pending]), [[0, 1]]);
-  log(db, 'a', 'copies_removed', 'Manager', 'dashboard copy and alert emails removed'); assert.deepEqual(open(), []);
+  log(db, 'a', 'copies_removed', 'Manager', 'dashboard copy and alert emails removed'); assert.equal(open().length, 1, 'still open until the erasure is in the ledger outside D1');
+  log(db, 'a', 'ledger_recorded', 'Manager', 'erasure recorded outside the database'); assert.deepEqual(open(), []);
 });
 test('D1 network hash still cannot be changed except by erasure', () => {
   const db = fresh(); add(db, 'a'); assert.throws(() => db.exec("update enquiries set ip_hash='y' where id='a'"), /cannot change/);
@@ -100,7 +102,7 @@ test('D1 retention lists requests 12 months after the last meaningful interactio
   assert.equal((db.prepare("select value from privacy_settings where key='request_without_order'").get() as { value: number }).value, 365);
   assert.deepEqual(due(), ['a', 'b']);
   log(db, 'b', 'keep', 'A', 'order placed'); db.exec("update enquiries set keep_reason='order' where id='b'"); assert.deepEqual(due(), ['a']);
-  db.exec("update privacy_settings set value=null where key='request_without_order'"); assert.deepEqual(due(), []);
+  setting(db, 'request_without_order', null); assert.deepEqual(due(), []);
   assert.equal((db.prepare('select count(*) n from enquiries').get() as { n: number }).n, 4);
-  assert.throws(() => db.exec("update privacy_settings set value=0 where key='request_without_order'"), /CHECK/);
+  assert.throws(() => setting(db, 'request_without_order', 0), /CHECK/);
 });

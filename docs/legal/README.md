@@ -9,7 +9,8 @@ Status on 25 December 2026: the public privacy, terms and warranty pages are **d
 | Breach response procedure | [breach-response.md](breach-response.md) | Draft, owners to adopt |
 | Processor and transfer register | [processors.md](processors.md) | Started, DPA status unknown |
 | Retention schedule | [retention.md](retention.md) | Periods to be set by owners |
-| Work left for other parts of the code | [handover.md](handover.md) | Not built yet |
+| Work left for other parts of the code | [handover.md](handover.md) | Being built on the dashboard branch |
+| Pack for the UAE lawyer | [lawyer-review-pack.md](lawyer-review-pack.md) | Generated from the page text |
 
 ## How a legal document changes
 1. Edit the text in `src/content/legal.ts`, both languages in the same change.
@@ -27,20 +28,7 @@ Primary source: the UAE legislation portal, uaelegislation.gov.ae. The Civil Tra
 - Federal Decree-Law No. 25 of 2025, the Civil Transactions Law, in force from 1 June 2026, replacing Federal Law No. 5 of 1985. Commencement on 1 June 2026 confirmed by the owner's review against the portal and by law-firm summaries. Article numbers quoted in the owner's review (137, 257, 340, 468) are not checked here.
 
 ## Release checklist
-Nothing here authorises a release. Each line needs evidence and the owners' written approval is last.
-
-| # | Condition | State on 25 December 2026 |
-|---|---|---|
-| 1 | Customer forms record the notice version and use the approved acknowledgement | Not built (form session) |
-| 2 | D1 and dashboard database privacy rules aligned | D1 done; dashboard database not built |
-| 3 | File erasure implemented | Code and tests done (`src/lib/erasure.ts`); no dashboard button yet |
-| 4 | Processor agreements documented | Register started; no DPA acceptance recorded |
-| 5 | Cloudflare security settings verified | Not verified (no permission) |
-| 6 | Database backup, staging migration and rollback tested | Not done |
-| 7 | End-to-end erasure verified on staging | Not done |
-| 8 | English and Arabic legal review completed | Clause comparison done; lawyer review pending |
-| 9 | UAE-licensed lawyer sign-off | Pending |
-| 10 | Owner approval recorded (`approvedBy`, `effective`) | Pending |
+The one checklist is [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).
 
 ## Compliance status
 Until the dashboard has a compliance page (see [handover.md](handover.md)), these database views are the live status: `requests_due_for_review`, `erasures_unfinished`, `consents_current`, and `privacy_log`. Processor agreements: [processors.md](processors.md). Document approvals: `versions` in `src/content/legal.ts`. Incidents: the breach records in `private/`.
