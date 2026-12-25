@@ -1,9 +1,26 @@
 -- Inventory and margins. Stock changes only through an append-only movement ledger, quotations take their landed cost from cost lines,
 -- a low margin needs an approved decision before the quotation is sent, and staff accounts stop reading cost and price.
 
+-- Today in Dubai, not the server's UTC date. 0011 uses it too.
+create or replace function app.today() returns date language sql stable set search_path = '' as $$ select (now() at time zone 'Asia/Dubai')::date $$;
+
 -- Minimum margin in per cent, before VAT. Null means no rule: the owners agree the value, the code never sets one.
 alter table public.settings add column min_margin numeric(5,2) check (min_margin >= 0 and min_margin < 100);
 grant update (min_margin) on public.settings to authenticated;
+-- Once set, the minimum margin can go up freely. Lowering or removing it needs a decision by all three in the category Minimum margin
+-- whose amount is the new value (0 to remove the rule), like the spending limit in 0005.
+alter table public.decisions drop constraint decisions_category_check;
+alter table public.decisions add constraint decisions_category_check check (category in ('annual_budget','capital','share_change','borrowing','new_country','major_contract','inventory','hiring','large_spend','spending_limit','min_margin','legal','payment','supplier_credit','other'));
+create function app.guard_min_margin() returns trigger language plpgsql set search_path = '' as $$
+declare agreed numeric;
+begin
+  if current_user = 'authenticated' and old.min_margin is not null and coalesce(new.min_margin, 0) < old.min_margin then
+    select amount into agreed from public.decisions where category = 'min_margin' and status = 'approved' order by decided_at desc limit 1;
+    if agreed is distinct from coalesce(new.min_margin, 0) then raise exception 'All three shareholders have to agree before the minimum margin goes down or is removed. Raise a decision in the category Minimum margin with the new value as the amount, 0 to remove it.'; end if;
+  end if;
+  return new;
+end $$;
+create trigger guard_min_margin before update on public.settings for each row execute function app.guard_min_margin();
 
 -- Parts: weighted average cost (recalculated on receipts only) and the level that raises a low-stock alert. `stock` stays the on-hand figure.
 alter table public.products add column avg_cost numeric(14,4) check (avg_cost >= 0), add column reorder_level int check (reorder_level >= 0);
@@ -45,7 +62,7 @@ create table public.stock_movements (
   quotation_id uuid references public.quotations(id),
   reverses_id uuid unique references public.stock_movements(id),
   note text check (length(note) <= 2000),
-  moved_on date not null default current_date,
+  moved_on date not null default app.today(),
   stock_after int not null check (stock_after >= 0),
   avg_cost_after numeric(14,4),
   check ((kind = 'adjustment') = (reason is not null)),
@@ -82,8 +99,8 @@ begin
   if tg_op <> 'INSERT' then raise exception 'A stock movement cannot be changed or removed. Open it and reverse it instead.'; end if;
   select * into p from public.products where id = new.product_id for update;
   if p.id is null then raise exception 'Choose a part.'; end if;
-  new.moved_on := coalesce(new.moved_on, current_date);
-  if new.moved_on > current_date then raise exception 'A movement cannot be dated in the future.'; end if;
+  new.moved_on := coalesce(new.moved_on, app.today());
+  if new.moved_on > app.today() then raise exception 'A movement cannot be dated in the future.'; end if;
   if new.reverses_id is not null then
     select * into o from public.stock_movements where id = new.reverses_id;
     if o.id is null or o.product_id <> new.product_id then raise exception 'That movement is not for this part.'; end if;
@@ -150,17 +167,21 @@ create function app.guard_quotation() returns trigger language plpgsql security 
 declare has boolean; total numeric; lim numeric; m numeric;
 begin
   if tg_op = 'INSERT' then new.status := 'draft'; return new; end if;
-  select count(*) > 0, coalesce(sum(amount_aed) filter (where archived_at is null), 0) into has, total from public.cost_lines where quotation_id = old.id;
+  select count(*) filter (where archived_at is null) > 0, coalesce(sum(amount_aed) filter (where archived_at is null), 0) into has, total from public.cost_lines where quotation_id = old.id;
   if has then new.landed_cost := total; end if; -- typed figures give way to the lines, even from a form opened before a line was added
   if old.status <> 'draft' and (new.price, new.landed_cost, new.decision_id) is distinct from (old.price, old.landed_cost, old.decision_id) then
     raise exception 'This quotation has been sent, so its price and costs are frozen. Make a new quotation to change them.'; end if;
   if new.status is distinct from old.status then
     if new.status = 'draft' then raise exception 'A sent quotation cannot go back to draft. Make a new quotation instead.'; end if;
     if old.status = 'draft' and new.status = 'accepted' then raise exception 'Send the quotation before marking it accepted.'; end if;
+    -- The allowed moves, so a low margin cannot reach accepted by a side route (draft, expired or declined, then accepted).
+    if not (old.status, new.status) in (('draft','sent'),('draft','declined'),('draft','expired'),('sent','accepted'),('sent','declined'),('sent','expired'),('expired','sent')) then
+      raise exception 'A quotation cannot move from % to %.', old.status, new.status; end if;
     if new.status = 'sent' then
       select min_margin into lim from public.settings; m := round((new.price - new.landed_cost) / new.price * 100, 2);
-      if lim is not null and m < lim and not exists (select 1 from public.decisions where id = new.decision_id and status = 'approved') then
-        raise exception 'The margin is % per cent, below the agreed minimum of % per cent. Link an approved decision before sending it.', m, lim; end if;
+      if lim is not null and m < lim and (not exists (select 1 from public.decisions where id = new.decision_id and status = 'approved')
+        or exists (select 1 from public.quotations where decision_id = new.decision_id and id <> new.id and status <> 'draft')) then
+        raise exception 'The margin is % per cent, below the agreed minimum of % per cent. Link an approved decision for this quotation, one not used by another quotation, before sending it.', m, lim; end if;
     end if;
   end if;
   return new;

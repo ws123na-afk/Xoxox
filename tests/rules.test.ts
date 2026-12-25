@@ -148,13 +148,14 @@ test('a staff account cannot read money, files or history, or write', async () =
 test('every rule function looks up names in a fixed place', async () => { assert.deepEqual((await db.query("select proname from pg_proc where pronamespace='app'::regnamespace and proconfig is null")).rows, []); });
 test('website requests from D1 are copied once, keep their reference and time, and only by a member', async () => {
   const r = { id: 'd1-req-1', no: 7, reference: 'OMX-2612-0007-ABC', created_at: '2026-12-20T08:00:00.000Z', kind: 'parts', name: 'Buyer', email: 'b@example.com', part_number: '123' };
-  const f = [{ name: 'plate.jpg', mime: 'image/jpeg', size: 10, path: 'd1-file-1' }];
+  const f = [{ name: 'plate.jpg', mime: 'image/jpeg', size: 10, path: '6f1c2b9e-0000-4000-8000-00000000d1f1' }, { name: 'forged', mime: 'text/plain', size: 10, path: '../other-bucket/secret' }]; // the second is skipped: not a key the site makes
   const imp = (w: Who) => as<{ id: string }>(w, 'select app.import_enquiry($1::jsonb, $2::jsonb) id', [JSON.stringify(r), JSON.stringify(f)]);
   await fails(imp('X'), /not allowed/);
   const [a] = await imp('B'); const [b] = await imp('C'); assert.equal(a.id, b.id);
   const e = await one('A', 'select reference, created_at::text t, created_by, source_no from enquiries where id=$1', [a.id]) as unknown as { reference: string; t: string; created_by: string | null; source_no: string };
   assert.equal(e.reference, r.reference); assert.match(e.t, /^2026-12-20 08:00:00/); assert.equal(e.created_by, null); assert.equal((await as('A', 'select 1 from files where enquiry_id=$1', [a.id])).length, 1);
   assert.equal((await as<{ n: string }>('A', 'select app.imported_upto()::text n'))[0].n, '7');
+  await fails(as('B', 'select app.import_enquiry($1::jsonb)', [JSON.stringify({ ...r, id: 'd1-req-future', no: 8, created_at: '2099-01-01T00:00:00Z' })]), /in the future/);
   await as('A', "update enquiries set reference='OMX-FAKE', source_id='x', status='in_progress' where id=$1", [a.id]); const after = await one('A', 'select reference, source_id, status from enquiries where id=$1', [a.id]) as unknown as Record<string, string>;
   assert.deepEqual([after.reference, after.source_id, after.status], [r.reference, 'd1-req-1', 'in_progress']);
   await fails(as('A', "insert into enquiries(kind,name,email,source_id,reference) values('parts','x','x@x.x','fake','OMX-1')"), /permission denied/);
@@ -371,7 +372,7 @@ test('a quotation below the minimum margin cannot be sent without an approved de
   await fails(as('A', "insert into cost_lines(quotation_id,kind,amount) values($1,'freight',1)", [q.id]), /frozen/); await fails(as('A', "update quotations set status='draft' where id=$1", [q.id]), /cannot go back to draft/);
   await as('A', "update quotations set warranty='12 months' where id=$1", [q.id]); await as('A', "update quotations set status='accepted' where id=$1", [q.id]);
   const ok = await quote('INV-Q3', 50, 100); await as('A', "update quotations set status='sent' where id=$1", [ok.id]);
-  const s = (await as<Row>('A', 'select won, margin_pct::text, markup_pct::text from margin_summary'))[0]; assert.ok(Number(s.won) >= 1); await as('A', 'update settings set min_margin=null');
+  const s = (await as<Row>('A', 'select won, margin_pct::text, markup_pct::text from margin_summary'))[0]; assert.ok(Number(s.won) >= 1); await fails(as('A', 'update settings set min_margin=null'), /All three shareholders/); await db.query('update settings set min_margin=null');
 });
 test('the public catalogue still shows no cost, price or stock', async () => {
   const r = await as<Row>('anon', 'select * from catalogue'); assert.ok(r.length); for (const k of ['cost', 'price', 'stock', 'avg_cost', 'reorder_level']) assert.ok(r.every((x) => !(k in x)), k);
@@ -471,4 +472,32 @@ test('staff cannot read sales orders, invoices, bills, payments or the ageing', 
     for (const t of ['sales_orders', 'invoices', 'bills', 'payments', 'ageing', 'pnl_lines']) { assert.ok((await as('A', `select 1 from ${t}`)).length, `owners see ${t}`); assert.equal((await as('X', `select 1 from ${t}`)).length, 0, t); }
     assert.ok((await as('X', 'select number from shipments')).length); await fails(as('X', "insert into payments(invoice_id,amount,paid_on,method) values((select id from invoices limit 1),1,current_date,'cash')"), /row-level security|not fully paid/);
   } finally { (uid as Record<string, string>).X = me; }
+});
+
+// --- fixes from the independent review ---
+test('a supplier bill above the spending limit cannot be paid in small parts, or hidden under a small purchase order', async () => {
+  const [{ lim }] = await as<{ lim: string | null }>('A', 'select spend_threshold::text lim from settings'); if (!lim) await db.query('update settings set spend_threshold=5000');
+  const L = Number((await as<{ lim: string }>('A', 'select spend_threshold::text lim from settings'))[0].lim); const s = await supplier();
+  const big = await ins('B', `insert into bills(supplier_id,supplier_ref,division,description,subtotal,vat_rate,bill_date) values($1,'SPLIT-1','shared','Big',${L * 3},0,current_date)`, [s]); await as('B', "update bills set status='issued' where id=$1", [big.id]);
+  const part = await pay('B', 'bill_id', big.id, String(L - 1)); await fails(as('C', "update payments set status='approved' where id=$1", [part.id]), /agreed limit/);
+  const po = await order(s, `PO-SMALL-${Date.now()}`, 100); await as('C', "update purchase_orders set status='approved' where id=$1", [po.id]);
+  const over = await ins('B', `insert into bills(purchase_order_id,supplier_ref,division,description,subtotal,vat_rate,bill_date) values($1,'OVER-1','shared','Big',${L * 3},0,current_date)`, [po.id]);
+  await fails(as('B', "update bills set status='issued' where id=$1", [over.id]), /more than the order amount/);
+  const fits = await ins('B', "insert into bills(purchase_order_id,supplier_ref,division,description,subtotal,vat_rate,bill_date) values($1,'FITS-1','shared','Small',100,0,current_date)", [po.id]); await as('B', "update bills set status='issued' where id=$1", [fits.id]);
+  if (!lim) await db.query('update settings set spend_threshold=null');
+});
+test('a quotation reaches accepted only by being sent, and accepted is final', async () => {
+  const c = await customer(); const [q] = await as<Row>('A', "insert into quotations(number,customer_id,description,landed_cost,price,valid_until) values('Q-SIDE-'||gen_random_uuid(),$1,'x',900,1000,current_date+30) returning id", [c]);
+  await as('A', "update quotations set status='expired' where id=$1", [q.id]); await fails(as('A', "update quotations set status='accepted' where id=$1", [q.id]), /cannot move from expired to accepted/);
+  await as('A', "update quotations set status='sent' where id=$1", [q.id]); await as('A', "update quotations set status='accepted' where id=$1", [q.id]); await fails(as('A', "update quotations set status='declined' where id=$1", [q.id]), /cannot move from accepted/);
+});
+test('the minimum margin goes down only with a decision by all three', async () => {
+  await db.query('update settings set min_margin=20'); await fails(as('A', 'update settings set min_margin=10'), /All three shareholders/); await as('A', 'update settings set min_margin=25'); await db.query('update settings set min_margin=null');
+});
+test('an invoice takes the VAT rate of its sales order, and the order cap is before VAT', async () => {
+  const q = await salesQuote('accepted', 1000.10); const so = await ins('A', 'insert into sales_orders(quotation_id) values($1)', [q.id]);
+  const a = await draft('500.05', 0, 'sales_order_id', [so.id]); assert.equal(a.vat_rate, 5); const b = await draft('500.05', 5, 'sales_order_id', [so.id]);
+  await issue('A', a.id); await issue('A', b.id); assert.equal((await one('A', 'select status from sales_orders where id=$1', [so.id])).status, 'invoiced');
+  const c = await draft('0.01', 5, 'sales_order_id', [so.id]); await fails(issue('A', c.id), /more than is left/);
+  await as('B', "update sales_orders set status='closed' where id=$1", [so.id]); await fails(as('A', "update invoices set status='void', void_reason='x' where id=$1", [a.id]), /order is closed/);
 });

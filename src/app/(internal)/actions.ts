@@ -97,11 +97,17 @@ export async function mfaResetAskAction(_: State, fd: FormData): Promise<State> 
 /** Step 2: a second shareholder agrees, and the server removes the person's app so they set up a new one at their next sign-in. */
 export async function mfaResetAgreeAction(id: string, _: State, __?: FormData): Promise<State> {
   if (!ID.test(id)) return { error: 'Unknown record.' }; if (isLocal || !process.env.SUPABASE_SECRET_KEY || !process.env.NEXT_PUBLIC_SUPABASE_URL) return { error: 'This needs the live sign-in service and its secret key on the server.' };
-  return run(() => asMember(async (q, m) => {
-    await q('update public.mfa_resets set confirmed_by=$2 where id=$1', [id, m.id]); const [{ u }] = await q<{ u: string | null }>('select app.mfa_reset_user($1) u', [id]); if (!u) throw { code: '42501' };
+  // Three steps, because removing the app at the sign-in service cannot be rolled back with the database:
+  // 1) record the agreement and commit it, 2) remove the app, 3) mark the reset done. If step 2 or 3 fails, the reset stays agreed and the same owner presses the button again.
+  return run(async () => {
+    const u = await asMember(async (q, m) => {
+      const [r] = await q<{ confirmed_by: string | null }>('select confirmed_by from public.mfa_resets where id=$1 and done_at is null', [id]); if (!r) throw { code: '42501' };
+      if (!r.confirmed_by) await q('update public.mfa_resets set confirmed_by=$2 where id=$1', [id, m.id]);
+      const [{ u }] = await q<{ u: string | null }>('select app.mfa_reset_user($1) u', [id]); if (!u) throw { code: '42501' }; return u;
+    });
     const { createClient } = await import('@supabase/supabase-js'); const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false, autoRefreshToken: false } }).auth.admin.mfa;
     const { data, error } = await admin.listFactors({ userId: u }); if (error) throw error;
     for (const f of data?.factors ?? []) { const { error: e } = await admin.deleteFactor({ id: f.id, userId: u }); if (e) throw e; }
-    await q('select app.finish_mfa_reset($1)', [id]); // if the removal failed above, the agreement is rolled back too and can be tried again
-  }), 'Done. They set up a new app the next time they sign in with their password.');
+    await asMember((q) => q('select app.finish_mfa_reset($1)', [id]));
+  }, 'Done. They set up a new app the next time they sign in with their password.');
 }
