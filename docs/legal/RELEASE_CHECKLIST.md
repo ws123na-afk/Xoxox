@@ -18,6 +18,7 @@ Status: **Done** (evidence below), **Partly**, **Open** (not done), **Owners** (
 | 10 | Supabase copy off until agreements are approved | Done | Copy runs only with `OMNEX_COPY_REQUESTS=1` and both approvals recorded by two owners (`copyAllowed`, tested); none recorded |
 | 11 | Migration sequence on an isolated copy | Done | Cloudflare's local D1 engine: 0001 to 0003 with test data, backup, then 0004 and 0005; data kept; rules active; backup restored into a fresh database. Live D1 has 0001 to 0003; 0004 and 0005 pending |
 | 12 | Combined tests, typecheck, build, dependency audit | Done | At `7e59959`: typecheck clean, 135 of 135 tests, `npm audit --omit=dev` 0 vulnerabilities, Next build and Worker build succeed |
+| 12a | Dashboard privacy screens against D1 and R2 on a Worker | Open | The server functions were run on the local Worker; the dashboard's own screens calling them were not. Run each screen (erase, holds, settings, processor approvals) on a staging Worker before release |
 | 13 | Vercel outbound connections | Done | Project has no settings at all and sits behind Vercel sign-in; the code can only call outside services through settings it lacks |
 | 14 | Cloudflare security configuration | Open | Login has zone read only, not bot or firewall settings. Seen from outside: no cookies on public pages, HTTPS redirect, HSTS, CSP, frame and content-type protections |
 | 15 | English and Arabic equivalence | Partly | Clause-by-clause comparison applied (draft-4); final check is the lawyer's |
