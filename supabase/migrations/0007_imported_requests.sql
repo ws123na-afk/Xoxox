@@ -24,13 +24,15 @@ create function app.import_enquiry(r jsonb, f jsonb default '[]'::jsonb) returns
 declare eid uuid; x jsonb;
 begin
   if not app.is_member() then raise exception 'Your account is not allowed to do that.' using errcode = '42501'; end if;
-  if coalesce(r->>'id', '') = '' or coalesce(r->>'reference', '') = '' or (r->>'no') is null then raise exception 'That request is incomplete.'; end if;
+  if coalesce(r->>'id', '') = '' or coalesce(r->>'reference', '') = '' or coalesce(r->>'no', '') !~ '^[0-9]{1,18}$' then raise exception 'That request is incomplete.'; end if;
+  -- The copy is trusted only as far as it looks like a website request: a date that is not in the future, and file keys the site itself makes.
+  if (r->>'created_at') is not null and (r->>'created_at')::timestamptz > now() + interval '5 minutes' then raise exception 'That request is dated in the future.'; end if;
   select id into eid from public.enquiries where source_id = r->>'id'; if eid is not null then return eid; end if;
   perform set_config('app.import_at', coalesce(r->>'created_at', ''), true);
   insert into public.enquiries (source_id, source_no, reference, kind, name, email, company, phone, country, category, make, model, part_number, vin, quantity, message, locale)
   values (r->>'id', (r->>'no')::bigint, r->>'reference', r->>'kind', r->>'name', r->>'email', r->>'company', r->>'phone', r->>'country', r->>'category', r->>'make', r->>'model', r->>'part_number', r->>'vin', r->>'quantity', r->>'message', coalesce(r->>'locale', 'en'))
   returning id into eid;
-  for x in select * from jsonb_array_elements(f) loop
+  for x in select * from jsonb_array_elements(f) where value->>'path' ~ '^[0-9a-f-]{36}$' and coalesce(value->>'size', '') ~ '^[0-9]{1,8}$' and (value->>'size')::int between 1 and 10485760 and coalesce(value->>'mime', '') <> '' loop
     insert into public.files (name, mime, size, path, folder, enquiry_id) values (left(x->>'name', 160), x->>'mime', (x->>'size')::int, x->>'path', 'enquiry', eid) on conflict do nothing;
   end loop;
   perform set_config('app.import_at', '', true);

@@ -9,7 +9,7 @@ grant update (company_trn, company_address, vat_registered) on public.settings t
 -- A tax invoice shows the buyer's address and, when registered, the buyer's TRN.
 alter table public.customers add column address text check (length(address) <= 500), add column trn text check (trn ~ '^[0-9]{15}$');
 
-create function app.today() returns date language sql stable set search_path = '' as $$ select (now() at time zone 'Asia/Dubai')::date $$;
+create or replace function app.today() returns date language sql stable set search_path = '' as $$ select (now() at time zone 'Asia/Dubai')::date $$;
 -- VAT to the nearest fils (Executive Regulation Art. 61). Rates are whole percent: 5 standard, 0 zero rated or exempt.
 create function app.vat(amount numeric, rate int) returns numeric language sql immutable set search_path = '' as $$ select round(amount * rate / 100.0, 2) $$;
 
@@ -112,8 +112,8 @@ begin
   if pg_trigger_depth() = 0 then raise exception 'Only the rules recount an order.'; end if;
   select * into o from public.sales_orders where id = so for update;
   if o.id is null or o.status in ('cancelled','closed') then return; end if;
-  select coalesce(sum(case kind when 'invoice' then total else -total end), 0) into inv from public.invoices where sales_order_id = o.id and status in ('issued','partly_paid','paid');
-  st := case when inv >= o.amount + app.vat(o.amount, o.vat_rate) then 'invoiced'
+  select coalesce(sum(case kind when 'invoice' then subtotal else -subtotal end), 0) into inv from public.invoices where sales_order_id = o.id and status in ('issued','partly_paid','paid');
+  st := case when inv >= o.amount then 'invoiced'
     when exists (select 1 from public.shipments where sales_order_id = o.id and archived_at is null and status in ('shipped','delivered') and complete) then 'shipped'
     when exists (select 1 from public.shipments where sales_order_id = o.id and archived_at is null and status in ('shipped','delivered')) then 'partly_shipped' else 'open' end;
   update public.sales_orders set status = st where id = o.id and status is distinct from st;
@@ -213,7 +213,7 @@ begin
     elsif new.sales_order_id is not null then
       select * into so from public.sales_orders where id = new.sales_order_id;
       if so.status = 'cancelled' then raise exception 'This order is cancelled.'; end if;
-      new.customer_id := so.customer_id;
+      new.customer_id := so.customer_id; new.vat_rate := so.vat_rate; -- the order's rate, so VAT cannot differ from what was sold
     end if;
     if new.customer_id is null then raise exception 'Choose the customer, or the sales order the invoice is for.'; end if;
     if new.due_date is not null and new.due_date < coalesce(new.issue_date, app.today()) then raise exception 'The due date cannot be before the issue date.'; end if;
@@ -233,9 +233,11 @@ begin
     elsif new.sales_order_id is not null then
       select * into so from public.sales_orders where id = new.sales_order_id for update;
       if so.status = 'cancelled' then raise exception 'This order is cancelled.'; end if;
-      select coalesce(sum(case kind when 'invoice' then total else -total end), 0) into used from public.invoices where sales_order_id = so.id and status in ('issued','partly_paid','paid') and id <> old.id;
-      left_over := so.amount + app.vat(so.amount, so.vat_rate) - used;
-      if new.total > left_over then raise exception 'This is more than is left to invoice on the sales order (AED %).', left_over; end if;
+      if new.vat_rate <> so.vat_rate then raise exception 'The VAT rate must match the sales order (% per cent).', so.vat_rate; end if;
+      -- compared before VAT, so rounding VAT on each invoice never leaves or adds a fils on the order
+      select coalesce(sum(case kind when 'invoice' then subtotal else -subtotal end), 0) into used from public.invoices where sales_order_id = so.id and status in ('issued','partly_paid','paid') and id <> old.id;
+      left_over := so.amount - used;
+      if new.subtotal > left_over then raise exception 'This is more than is left to invoice on the sales order (AED % before VAT).', left_over; end if;
     end if;
     select * into c from public.customers where id = new.customer_id;
     new.issue_date := app.today(); new.supply_date := coalesce(new.supply_date, new.issue_date);
@@ -246,6 +248,7 @@ begin
   elsif new.status = 'void' and old.status in ('issued','partly_paid','paid') then
     if old.paid_amount > 0 or exists (select 1 from public.payments where invoice_id = old.id and status = 'recorded') then raise exception 'This invoice has payments. Void the payments first, or raise a credit note instead.'; end if;
     if old.credited_amount > 0 then raise exception 'A credit note has been issued against this invoice, so it cannot be voided.'; end if;
+    if exists (select 1 from public.sales_orders where id = old.sales_order_id and status = 'closed') then raise exception 'The sales order is closed, so its invoices stay as they are. Raise a credit note instead.'; end if;
     if coalesce(trim(new.void_reason), '') = '' then raise exception 'Say why the invoice is void.'; end if;
     new.voided_by := app.me(); new.voided_at := now();
   elsif new.status = 'void' and old.status = 'draft' then raise exception 'A draft has no number yet. Archive it instead of voiding it.';
@@ -287,6 +290,14 @@ begin
       if po.status in ('draft','cancelled') then raise exception 'Bills are recorded against an approved purchase order.'; end if;
       new.supplier_id := po.supplier_id;
     end if;
+  end if;
+  -- Bills on one purchase order never add up to more than the order, so a small approved order cannot carry a large bill past the spending limit.
+  if new.purchase_order_id is not null and new.status = 'issued' and (tg_op = 'INSERT' or old.status = 'draft') then
+    if (select coalesce(sum(subtotal), 0) from public.bills where purchase_order_id = new.purchase_order_id and id <> new.id and status not in ('draft','void')) + new.subtotal
+       > (select amount from public.purchase_orders where id = new.purchase_order_id) then
+      raise exception 'Bills on this purchase order would be more than the order amount. Record the extra as a bill without the order, which needs the spending-limit approval, or raise a new order.'; end if;
+  end if;
+  if tg_op = 'INSERT' or old.status = 'draft' then
     if new.supplier_id is null then raise exception 'Choose the supplier, or the purchase order the bill is for.'; end if;
     if new.due_date is not null and new.due_date < new.bill_date then raise exception 'The due date cannot be before the date on the bill.'; end if;
   end if;
@@ -317,7 +328,8 @@ begin
     raise exception 'This is at or above the agreed limit. Link a decision approved by all three that covers the amount.';
   end if;
   if used_by = 'ledger' then select coalesce(sum(amount + vat), 0) into used from public.ledger where decision_id = d.id and kind = 'expense' and status in ('approved','settled') and id <> me;
-  elsif used_by = 'payments' then select coalesce(sum(amount), 0) into used from public.payments where decision_id = d.id and status = 'approved' and id <> me;
+  elsif used_by = 'payments' then -- `me` is the bill: the limit applies to the whole bill, not each payment, so splitting a bill into small payments does not avoid it
+    select coalesce(sum(b.total), 0) into used from public.bills b where b.id <> me and exists (select 1 from public.payments p where p.bill_id = b.id and p.decision_id = d.id and p.status = 'approved');
   else select coalesce(sum(amount), 0) into used from public.purchase_orders where decision_id = d.id and status not in ('draft','cancelled') and id <> me; end if;
   if total >= lim and (d.rule <> 'all_three' or coalesce(d.amount, 0) < total) then raise exception 'This is at or above the agreed limit. Link a decision approved by all three that covers the amount.'; end if;
   if used + total > coalesce(d.amount, 0) and used > 0 then raise exception 'That decision covers AED % and AED % of it is already used, so it does not cover this amount.', coalesce(d.amount, 0), used; end if;
@@ -365,8 +377,8 @@ begin
       select * into b from public.bills where id = old.bill_id for update;
       if b.status not in ('issued','partly_paid') then raise exception 'The bill is void or already paid.'; end if;
       if old.amount > b.total - b.paid_amount then raise exception 'That is more than the balance due (AED %). Overpayments are not recorded.', b.total - b.paid_amount; end if;
-      -- An approved purchase order already passed the spending limit. A bill without one is checked here.
-      if not exists (select 1 from public.purchase_orders where id = b.purchase_order_id and status not in ('draft','cancelled')) then perform app.check_limit(old.amount, old.decision_id, 'payments', old.id); end if;
+      -- An approved purchase order already passed the spending limit, and its bills cannot exceed it. A bill without one is checked here, on its full total.
+      if not exists (select 1 from public.purchase_orders where id = b.purchase_order_id and status not in ('draft','cancelled')) then perform app.check_limit(b.total, old.decision_id, 'payments', b.id); end if;
     end if;
     new.approved_by := app.me(); new.approved_at := now(); new.void_reason := old.void_reason;
   else raise exception 'A payment cannot go back to waiting or recorded.'; end if;
