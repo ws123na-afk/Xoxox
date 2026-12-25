@@ -12,11 +12,15 @@
 | Dashboard readiness | CSS | `Join` in `ui.tsx`. The logo halves sit as far apart as the work left, and close when an item is confirmed |
 | Dashboard pages | CSS | Panels arrive once in 0.4 s, area blocks and timeline bars draw in once |
 | Sidebar | CSS | The blue arrow behind the current page wipes in |
-| What we do | `Scrub`, CSS clip-path | From 1024 by 700 px a panel holds still while the next opens over it from the point of an arrow. Elsewhere they are stacked |
+| Services opening | CSS, `ServiceGate.tsx` | Four panels shaped like the logo's arrows sweep in and lock together, 1 s. One is always open; pointing, tapping or keyboard focus opens another. On a phone they are stacked bands with a downward point |
+| What to send | CSS, `SendGuide.tsx` | Pick a service by its large name: its drawing draws itself and the three things we need arrive as arrows |
 | About | `Scrub` | The two sides of the company close as the visitor scrolls |
 | How it works | `Scrub` with `pin` | On wide screens the stage changes at each third of the scroll. Elsewhere each step carries its own picture |
 | Industries | IntersectionObserver | The picture changes with the row at the middle of the screen |
-| Gulf map | `Scrub` | Starts close on the Emirates and pulls back, then the planned routes appear. They stay dashed |
+| World map | `Scrub` | Lines leave the UAE one after another as the section scrolls in, each ending in the logo's arrow point. They show directions, not offices, and nothing is labelled. Never mirrored in Arabic |
+| Services, pointing at a row | CSS, `ServiceGate.tsx` | The panel's picture changes to that service: its photograph fades in. Keyboard focus does the same. Touch screens keep the area's picture |
+| Menu items | CSS | A line with an arrow point grows under the word. The open menu wipes down, and the pointed item steps forward as an arrow arrives |
+| Service details | IntersectionObserver | `Reveal` brings the list of what is included in one row after another |
 | Advisor | CSS clip-path | The answer opens along an arrow edge when a problem is picked |
 | Final call | CSS | The two arrows close in once |
 | Main buttons | CSS | Fill from the leading edge with an arrow point |

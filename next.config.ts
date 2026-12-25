@@ -29,7 +29,7 @@ const config: NextConfig = {
     ];
   },
   async redirects() {
-    return [{ source: '/', destination: '/en', permanent: false }];
+    return [{ source: '/', destination: '/en', permanent: false }, { source: '/:locale(en|ar)/divisions', destination: '/:locale/services', permanent: true }]; // the overview moved; division pages stay
   },
 };
 export default config;

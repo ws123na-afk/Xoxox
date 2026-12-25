@@ -4,7 +4,7 @@ import '@fontsource/ibm-plex-sans-arabic/arabic-400.css'; import '@fontsource/ib
 import { useLayoutEffect } from 'react'; import { createRoot } from 'react-dom/client';
 import * as V from '../src/views'; import { Header } from '../src/components/Header'; import { Footer } from '../src/components/Footer'; import { Assistant } from '../src/components/Assistant'; import { Curtain, SmoothScroll } from '../src/components/Motion';
 import { usePathname, useSearchParams } from './shims/nav'; import { divisionById, serviceBySlug } from '../src/content/services'; import { legal } from '../src/content/legal'; import type { Locale } from '../src/lib/i18n';
-const pages: Record<string, (p: { locale: Locale }) => React.ReactNode> = { '': V.HomeView, divisions: V.DivisionsView, parts: V.PartsView, software: V.SoftwareView, industries: V.IndustriesView, about: V.AboutView, partners: V.PartnersView, quote: V.QuoteView, contact: V.ContactView };
+const pages: Record<string, (p: { locale: Locale }) => React.ReactNode> = { '': V.HomeView, services: V.ServicesView, divisions: V.ServicesView, parts: V.PartsView, software: V.SoftwareView, industries: V.IndustriesView, about: V.AboutView, partners: V.PartnersView, quote: V.QuoteView, contact: V.ContactView };
 function App() {
   const path = usePathname(); const sp = useSearchParams(); const [, l, a = '', b = ''] = path.split('/'); const locale = l as Locale;
   useLayoutEffect(() => { const h = document.documentElement; h.lang = locale; h.dir = locale === 'ar' ? 'rtl' : 'ltr'; }, [locale]); useLayoutEffect(() => { scrollTo(0, 0); }, [path]);

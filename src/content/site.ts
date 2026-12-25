@@ -14,7 +14,7 @@ export const ui = {
   menu: T('Menu', 'القائمة'), close: T('Close', 'إغلاق'),
   theme: T('Switch between dark and light', 'التبديل بين الداكن والفاتح'),
   skip: T('Skip to content', 'تخطَّ إلى المحتوى'),
-  divisions: T('Divisions', 'الأقسام'), activities: T('What we do', 'ماذا نقدم'), unsure: T('Not sure? Describe what you need', 'غير متأكد؟ صف ما تحتاجه'), all: T('See everything we cover', 'اطّلع على كل ما نغطيه'), services: T('Services', 'الخدمات'), parts: T('Spare parts', 'قطع الغيار'),
+  activities: T('Services', 'الخدمات'), unsure: T('Not sure? Describe what you need', 'غير متأكد؟ صف ما تحتاجه'), all: T('All services', 'كل الخدمات'), services: T('Services', 'الخدمات'), parts: T('Spare parts', 'قطع الغيار'),
   software: T('Software', 'البرمجيات'), industries: T('Industries', 'القطاعات'), about: T('About', 'عن الشركة'),
   partners: T('Partnerships', 'الشراكات'), contact: T('Contact', 'اتصل بنا'), quote: T('Get a quote', 'احصل على عرض سعر'),
   privacy: T('Privacy policy', 'سياسة الخصوصية'), terms: T('Terms and conditions', 'الشروط والأحكام'), warranty: T('Warranty and returns', 'الضمان والإرجاع'),
@@ -30,7 +30,7 @@ export const home = {
   noNumber: T('No number?', 'لا تعرف الرقم؟'), sendPhoto: T('Send a photo or describe the part', 'أرسل صورة أو صف القطعة'),
   brandline: T('One Vision. Infinite Possibilities.', 'رؤية واحدة. إمكانات بلا حدود.'),
   explore: T('See everything we do', 'اطّلع على كل ما نقدمه'),
-  divisionsH: T('What we cover', 'ما نغطيه'),
+  servicesH: T('Services', 'الخدمات'),
   orderH: T('How a parts order runs', 'كيف يسير طلب القطع'),
   order: [
     { t: T('You send the number', 'ترسل الرقم'), p: T('OEM number, VIN or machine serial, with quantity. A photo of the data plate works too.', 'رقم القطعة أو الهيكل أو الرقم التسلسلي مع الكمية. وصورة لوحة البيانات تكفي أيضاً.') },
@@ -39,21 +39,12 @@ export const home = {
     { t: T('You confirm, we buy', 'تؤكد الطلب ثم نشتري'), p: T('We order from the supplier once we have your purchase order and advance payment.', 'نطلب القطعة من المورّد بعد استلام أمر الشراء والدفعة المقدمة.') },
     { t: T('Inspected, then delivered', 'فحص ثم تسليم'), p: T('Parts are photographed and checked on arrival, then delivered with the invoice and the warranty terms on your quotation.', 'نصوّر القطع ونفحصها عند الوصول، ثم نسلّمها مع الفاتورة وشروط الضمان المذكورة في عرض السعر.') },
   ],
-  mapH: T('The UAE first, then the Gulf', 'نبدأ من الإمارات، ثم الخليج'),
-  mapP: T('We start in the UAE and take enquiries from any country. For each request we confirm what we can supply, and how, under our licence and your local rules. We open in a market only when permissions and partners are in place.', 'نبدأ من الإمارات ونستقبل الطلبات من أي دولة. ونؤكد لكل طلب ما يمكننا توريده وكيف، وفق رخصتنا والأنظمة المحلية لديك. ولا نفتح في أي سوق إلا بعد اكتمال التصاريح والشركاء.'),
+  mapH: T('From the UAE, connected to the world', 'من الإمارات، على تواصل مع العالم'),
+  mapP: T('Wherever you are, send us what you need. We take enquiries from any country, and for each one we confirm what we can supply, and how, under our licence and your local rules.', 'أينما كنت، أرسل لنا ما تحتاجه. نستقبل الطلبات من أي دولة، ونؤكد لكل طلب ما يمكننا توريده وكيف، وفق رخصتنا والأنظمة المحلية لديك.'),
+  mapCta: T('Tell us where you are', 'أخبرنا من أي بلد تتواصل معنا'),
   closeH: T('Send us the part number.', 'أرسل لنا رقم القطعة.'),
   closeP: T('Or the software idea, or the machine that is standing still.', 'أو فكرة البرنامج، أو المعدة المتوقفة.'),
 };
-
-export const markets = [
-  { id: 'ae', name: T('United Arab Emirates', 'الإمارات العربية المتحدة'), status: 'home', note: T('Licensed in Ajman Free Zone.', 'شركة مرخصة في المنطقة الحرة بعجمان.') },
-  { id: 'sa', name: T('Saudi Arabia', 'المملكة العربية السعودية'), status: 'next', note: T('Next market, through compliant local partners. No office there yet.', 'السوق التالي عبر شركاء محليين ملتزمين بالأنظمة. لا يوجد مكتب هناك بعد.') },
-  { id: 'om', name: T('Oman', 'عُمان'), status: 'planned', note: T('Planned after Saudi Arabia.', 'مخطط له بعد السعودية.') },
-  { id: 'qa', name: T('Qatar', 'قطر'), status: 'planned', note: T('Planned after Saudi Arabia.', 'مخطط له بعد السعودية.') },
-  { id: 'bh', name: T('Bahrain', 'البحرين'), status: 'planned', note: T('Planned after Saudi Arabia.', 'مخطط له بعد السعودية.') },
-  { id: 'kw', name: T('Kuwait', 'الكويت'), status: 'planned', note: T('Planned after Saudi Arabia.', 'مخطط له بعد السعودية.') },
-] as const;
-export const marketStatus = { home: T('Home market', 'السوق الأم'), next: T('Next', 'التالي'), planned: T('Planned', 'مخطط') };
 
 export const products = [
   { id: 'tyre-pulse', name: 'Tyre Pulse', k: T('Fleet and tyre management', 'إدارة الأسطول والإطارات'), p: T('Tyre stock, fitment history, cost per kilometre and failure patterns, by vehicle and by site.', 'مخزون الإطارات وسجل التركيب وتكلفة الكيلومتر وأنماط الأعطال، لكل مركبة وموقع.'), who: T('For fleets, ready mix producers and workshops', 'للأساطيل ومصانع الخرسانة الجاهزة والورش') },
