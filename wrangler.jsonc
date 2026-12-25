@@ -5,6 +5,9 @@
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "preview_urls": false,
+  // The public address. www and the temporary workers.dev address forward to it (src/lib/canonical.ts). Mail records are separate and never set here.
+  "workers_dev": true,
+  "routes": [{ "pattern": "omnexgulf.com", "custom_domain": true }, { "pattern": "www.omnexgulf.com", "custom_domain": true }],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "omnex-gulf-solutions" }],
   "d1_databases": [{ "binding": "DB", "database_name": "omnex", "migrations_dir": "cloudflare/migrations" }],

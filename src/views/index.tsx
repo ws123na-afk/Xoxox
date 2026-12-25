@@ -31,6 +31,7 @@ import { guideBySlug, guideFor, guides, updated } from '@/content/guides';
 import { seo } from '@/content/seo';
 import { Halves } from '@/components/Halves';
 import { ContactLines } from '@/components/Footer';
+import { SocialLinks } from '@/components/SocialLinks';
 
 type P = { locale: Locale };
 /** The dark opening shared by every inner page: a photograph of the goods, or an arrow edge of the logo holding the page's drawing (the logo itself when there is none). */
@@ -127,7 +128,7 @@ export function QuoteView({ locale }: P) {
 }
 export function ContactView({ locale }: P) {
   const has = company.email || company.phone || company.whatsapp || company.address;
-  return <><Hero low h={tr(ui.contact, locale)} p={tr(T('Write to us here and one of the founders will answer.', 'اكتب لنا هنا وسيرد عليك أحد المؤسسين.'), locale)} /><div className="shell grid gap-12 py-16 lg:grid-cols-[1fr_1.7fr] md:py-24"><div>{has && <div className="mb-8 text-lg"><ContactLines locale={locale} /></div>}
+  return <><Hero low h={tr(ui.contact, locale)} p={tr(T('Write to us here and one of the founders will answer.', 'اكتب لنا هنا وسيرد عليك أحد المؤسسين.'), locale)} /><div className="shell grid gap-12 py-16 lg:grid-cols-[1fr_1.7fr] md:py-24"><div>{has && <div className="mb-8 text-lg"><ContactLines locale={locale} /></div>}<SocialLinks locale={locale} className="mb-6" />
     <ul className="border-t border-line-strong">{[[ui.quote, 'quote'], [T('Supply or represent', 'التوريد والتمثيل التجاري'), 'partners']].map(([t, h]) => <li key={h as string} className="border-b border-line"><Link className="flex min-h-14 items-center text-lg font-semibold hover:text-accent-text" href={`/${locale}/${h as string}`}>{tr(t as { en: string; ar: string }, locale)}</Link></li>)}</ul></div><Form locale={locale} fixed="general" /></div></>;
 }
 export function LegalView({ locale, id }: P & { id: keyof typeof legal }) {

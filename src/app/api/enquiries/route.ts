@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { company } from '@/content/site';
+import { readCapped } from '@/lib/body';
 import { isLocal } from '@/lib/db';
 import { networkHash } from '@/lib/network';
 import { trustedOrigin } from '@/lib/origin';
@@ -13,8 +14,7 @@ const no = (status: number, error: string) => NextResponse.json({ error }, { sta
 
 export async function POST(req: NextRequest) {
   if (!trustedOrigin(req.headers.get('origin'), company.url, isLocal || process.env.NODE_ENV === 'development')) return new NextResponse(null, { status: 403 });
-  if (Number(req.headers.get('content-length') ?? 0) > MAX_BYTES + 200_000) return no(413, 'size');
-  let fd: FormData; try { fd = await req.formData(); } catch { return no(400, 'form'); }
+  let fd: FormData; try { const raw = await readCapped(req, MAX_BYTES + 200_000); if (!raw) return no(413, 'size'); fd = await new Response(raw, { headers: { 'content-type': req.headers.get('content-type') ?? '' } }).formData(); } catch { return no(400, 'form'); }
   if (fd.get('website')) return NextResponse.json({ reference: 'OMX' }); // honeypot: look successful, store nothing
   const p = enquirySchema.safeParse(Object.fromEntries([...fd].filter(([, v]) => typeof v === 'string'))); if (!p.success) return no(422, 'fields');
   const raw = (fd.getAll('files').filter((f) => typeof f !== 'string') as File[]).filter((f) => f.size); if (raw.length > MAX_FILES || raw.reduce((s, f) => s + f.size, 0) > MAX_BYTES) return no(422, 'files');
