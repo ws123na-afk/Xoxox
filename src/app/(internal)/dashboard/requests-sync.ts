@@ -23,7 +23,8 @@ export async function syncRequests(copy: boolean): Promise<boolean> {
     // back by a restore of either database. Only the server can apply them.
     const ledger = b.FILES ? (await r2Ledger(b.FILES).list()).map((e) => e.id) : [];
     const erased = [...new Set([...ledger, ...(await db.prepare('select id from enquiries where erased_at is not null').all<{ id: string }>()).results.map((x) => x.id)])];
-    if (erased.length) await tx('system', (s) => s('select app.apply_erasures($1)', [erased]));
+    // Sent as JSON text: the hosted driver does not send a JS array as text[] (found on staging), so the list is rebuilt in SQL.
+    if (erased.length) await tx('system', (s) => s('select app.apply_erasures(array(select jsonb_array_elements_text($1::text::jsonb)))', [JSON.stringify(erased)]));
     if (!copy) return true;
     for (let round = 0; round < 10; round++) {
       // The request itself is copied as the signed-in member (0007 checks it); its privacy details, consents and any erasure
@@ -38,12 +39,12 @@ export async function syncRequests(copy: boolean): Promise<boolean> {
         const out: [string, Row, Consent[]][] = [];
         for (const r of rows) {
           const own = r.erased_at ? [] : files.filter((f) => f.enquiry_id === r.id).map(({ name, mime, size, path }) => ({ name, mime, size, path })); // an erased request brings no file names
-          const [{ e }] = await q<{ e: string }>('select app.import_enquiry($1::jsonb, $2::jsonb) e', [JSON.stringify(r), JSON.stringify(own)]);
+          const [{ e }] = await q<{ e: string }>('select app.import_enquiry($1::text::jsonb, $2::text::jsonb) e', [JSON.stringify(r), JSON.stringify(own)]);
           out.push([e, r, consents.filter((c) => c.enquiry_id === r.id)]);
         }
         return { rows, out };
       });
-      if (batch.out.length) await tx('system', async (s) => { for (const [e, r, c] of batch.out) await s('select app.import_privacy($1, $2::jsonb, $3::jsonb)', [e, JSON.stringify(r), JSON.stringify(c.map((x) => ({ ...x, id: `${x.enquiry_id}-${x.id}` })))]); });
+      if (batch.out.length) await tx('system', async (s) => { for (const [e, r, c] of batch.out) await s('select app.import_privacy($1, $2::text::jsonb, $3::text::jsonb)', [e, JSON.stringify(r), JSON.stringify(c.map((x) => ({ ...x, id: `${x.enquiry_id}-${x.id}` })))]); });
       if (batch.rows.length < BATCH) return true;
     }
     return true;
