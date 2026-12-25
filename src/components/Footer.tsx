@@ -7,7 +7,7 @@ import { SocialLinks } from './SocialLinks';
 
 export function ContactLines({ locale }: { locale: Locale }) {
   const none = !company.email && !company.phone && !company.whatsapp && !company.address;
-  if (none) return <Link className="link inline-flex min-h-11 items-center text-ink" href={`/${locale}/contact`}>{locale === 'en' ? 'Send us a message' : 'أرسل لنا رسالة'}</Link>;
+  if (none) return <Link prefetch={false} className="link inline-flex min-h-11 items-center text-ink" href={`/${locale}/contact`}>{locale === 'en' ? 'Send us a message' : 'أرسل لنا رسالة'}</Link>;
   return (
     <ul className="grid gap-2" dir="auto">
       {company.email && <li><a className="link" href={`mailto:${company.email}`}>{company.email}</a></li>}
@@ -18,7 +18,7 @@ export function ContactLines({ locale }: { locale: Locale }) {
   );
 }
 export function Footer({ locale }: { locale: Locale }) {
-  const L = (h: string, t: { en: string; ar: string }) => <li key={h}><Link className="link text-soft hover:text-ink max-lg:inline-flex max-lg:min-h-11 max-lg:items-center" href={`/${locale}${h}`}>{tr(t, locale)}</Link></li>;
+  const L = (h: string, t: { en: string; ar: string }) => <li key={h}><Link prefetch={false} className="link text-soft hover:text-ink max-lg:inline-flex max-lg:min-h-11 max-lg:items-center" href={`/${locale}${h}`}>{tr(t, locale)}</Link></li>;
   return (
     <footer className="border-t border-line">
       <div className="shell grid gap-12 py-16 sm:grid-cols-2 lg:grid-cols-[1.4fr_1.2fr_.8fr_.9fr]">

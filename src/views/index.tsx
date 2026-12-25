@@ -3,7 +3,7 @@ import { Suspense, type ReactNode } from 'react';
 import { Check } from '@phosphor-icons/react/dist/ssr';
 import { about, home, products, ui, company } from '@/content/site';
 import { serviceBySlug, services, activities, divisionById, kindFor, areaOf, photos, type Figure } from '@/content/services';
-import { legal, reviewed, draftNote } from '@/content/legal';
+import { legal, reviewed, draftNote, contactNote, versionNote } from '@/content/legal';
 import { T, tr, type Locale } from '@/lib/i18n';
 import type { Kind } from '@/lib/enquiry';
 import { Rise } from '@/components/Rise';
@@ -28,6 +28,7 @@ import { IndustryBoard } from '@/components/IndustryBoard';
 import { PartnerForm } from '@/components/PartnerForm';
 import { Ld, org, Trail } from '@/components/Ld';
 import { guideBySlug, guideFor, guides, updated } from '@/content/guides';
+import { whatsappLink } from '@/content/assistant';
 import { seo } from '@/content/seo';
 import { Halves } from '@/components/Halves';
 import { ContactLines } from '@/components/Footer';
@@ -41,7 +42,7 @@ const Hero = ({ h, p, figure, photo, low, crumbs, children }: { h: string; p?: s
     {!photo && <div aria-hidden className="hero-edge">{figure ? <FigureArt id={figure} className="w-full" /> : <svg viewBox="-6 6 132 108" fill="none" strokeWidth="20"><polyline points="4,18 36,60 4,102" stroke="#fff" /><polyline points="116,18 84,60 116,102" stroke="#0b192f" /><polygon points="60,52 68,60 60,68 52,60" fill="#fff" /></svg>}</div>}</header>
 );
 const Section = ({ children, id }: { children: ReactNode; id?: string }) => <section id={id} className="shell py-16 md:py-24"><Reveal>{children}</Reveal></section>;
-const Form = (p: { locale: Locale; fixed?: Kind; service?: string }) => <Suspense fallback={<div className="min-h-[600px] border border-line bg-surface p-6"><noscript>{tr(T('This form needs JavaScript. Turn it on in your browser and reload the page.', 'يحتاج هذا النموذج إلى JavaScript. فعّله في المتصفح ثم أعد تحميل الصفحة.'), p.locale)}</noscript></div>}><EnquiryForm {...p} /></Suspense>;
+const Form = (p: { locale: Locale; fixed?: Kind; service?: string }) => <Suspense fallback={<div className={`${p.service ? 'min-h-[66px] max-md:min-h-[122px]' : p.fixed ? 'min-h-[674px] max-md:min-h-[920px]' : 'min-h-[1390px] max-md:min-h-[2075px]'} border border-line bg-surface p-6`}><noscript>{tr(T('This form needs JavaScript. Turn it on in your browser and reload the page.', 'يحتاج هذا النموذج إلى JavaScript. فعّله في المتصفح ثم أعد تحميل الصفحة.'), p.locale)}</noscript></div>}><EnquiryForm {...p} /></Suspense>;
 
 const Closing = FinalCta;
 const gradesH = T('Genuine, OEM or aftermarket', 'أصلية أم OEM أم بديلة');
@@ -124,7 +125,14 @@ export function PartnersView({ locale }: P) {
   return <><Hero low figure="broker" h={tr(T('Supply or represent', 'التوريد والتمثيل التجاري'), locale)} p={tr(T('For companies that sell to us and makers that want a route into the Gulf.', 'للشركات التي تورّد لنا، وللمصنّعين الباحثين عن طريق إلى أسواق الخليج.'), locale)} /><div className="shell py-16 md:py-24"><PartnerForm locale={locale} options={b} /></div></>;
 }
 export function QuoteView({ locale }: P) {
-  return <div className="shell quote-page"><div className="lg:sticky lg:top-28 lg:self-start"><h1 className="mega"><Rise>{tr(ui.quote, locale)}</Rise></h1><p className="mt-4 max-w-[36ch] text-lg text-soft md:text-xl">{tr(T('Tell us what you need. For parts, a number or a clear photo helps most.', 'أخبرنا بما تحتاجه. وللقطع، يفيدنا الرقم أو صورة واضحة.'), locale)}</p><div className="quote-plate mt-10 hidden lg:block"><DataPlate locale={locale} /></div></div><Form locale={locale} /></div>;
+  return <div className="shell quote-page"><div className="lg:sticky lg:top-28 lg:self-start"><h1 className="mega"><Rise>{tr(ui.quote, locale)}</Rise></h1><p className="mt-4 max-w-[36ch] text-lg text-soft md:text-xl">{tr(T('Tell us what you need. For parts, a number or a clear photo helps most.', 'أخبرنا بما تحتاجه. وللقطع، يفيدنا الرقم أو صورة واضحة.'), locale)}</p><div className="quote-plate mt-10 hidden lg:block"><DataPlate locale={locale} /></div><QuoteNext locale={locale} /></div><Form locale={locale} /></div>;
+}
+/** What a visitor can expect after sending, and a faster way in for those who would rather message. Every line is a fact of the process, nothing promised beyond it. */
+function QuoteNext({ locale }: P) {
+  const chat = whatsappLink(company.whatsapp, tr(T('Hello OMNEX, I would like a quote.', 'مرحباً OMNEX، أود الحصول على عرض سعر.'), locale));
+  const steps = [T('We read your request and ask if anything is missing.', 'نقرأ طلبك ونسألك إن نقصت أي معلومة.'), T('For parts, we check the fit for your machine first.', 'وللقطع، نتحقق أولاً من ملاءمتها لمعدتك.'), T('You get a written quotation by email. Nothing is ordered until you accept it.', 'يصلك عرض سعر مكتوب عبر البريد الإلكتروني، ولا يُطلب شيء قبل موافقتك.')];
+  return <div className="quote-next mt-10"><h2 className="hidden text-sm font-semibold lg:block">{tr(T('What happens next', 'ماذا يحدث بعد الإرسال'), locale)}</h2><ol className="mt-4 hidden gap-3 lg:grid">{steps.map((s, i) => <li key={s.en} className="grid grid-cols-[28px_1fr] items-baseline gap-3 text-soft"><span aria-hidden className="font-semibold text-accent-text">{i + 1}</span>{tr(s, locale)}</li>)}</ol>
+    {chat && <a className="quote-chat mt-6 inline-flex min-h-11 items-center gap-2 font-semibold text-accent-text underline underline-offset-4" href={chat} target="_blank" rel="noopener noreferrer">{tr(T('Prefer WhatsApp? Send the number or photo there.', 'تفضّل واتساب؟ أرسل الرقم أو الصورة هناك.'), locale)}</a>}</div>;
 }
 export function ContactView({ locale }: P) {
   const has = company.email || company.phone || company.whatsapp || company.address;
@@ -132,7 +140,10 @@ export function ContactView({ locale }: P) {
     <ul className="border-t border-line-strong">{[[ui.quote, 'quote'], [T('Supply or represent', 'التوريد والتمثيل التجاري'), 'partners']].map(([t, h]) => <li key={h as string} className="border-b border-line"><Link className="flex min-h-14 items-center text-lg font-semibold hover:text-accent-text" href={`/${locale}/${h as string}`}>{tr(t as { en: string; ar: string }, locale)}</Link></li>)}</ul></div><Form locale={locale} fixed="general" /></div></>;
 }
 export function LegalView({ locale, id }: P & { id: keyof typeof legal }) {
-  const d = legal[id]; return <article className="shell max-w-[860px]! pb-24 pt-32 md:pt-40"><h1 className="mega grad">{tr(d.t, locale)}</h1>{!reviewed && <p className="mt-8 border border-warn p-4 text-warn">{tr(draftNote, locale)}</p>}{d.s.map((s) => <section key={s.t.en} className="mt-12"><h2 className="mid">{tr(s.t, locale)}</h2><p className="mt-3 text-lg text-soft">{tr(s.p, locale)}</p></section>)}</article>;
+  const d = legal[id], wa = company.whatsapp.replace(/\D/g, '');
+  return <article className="shell max-w-[860px]! pb-24 pt-32 md:pt-40"><h1 className="mega grad">{tr(d.t, locale)}</h1>{!reviewed && <p className="mt-8 border border-warn p-4 text-warn">{tr(draftNote, locale)} {tr(versionNote, locale)}</p>}
+    {d.s.map((s) => <section key={s.t.en} className="mt-12"><h2 className="mid">{tr(s.t, locale)}</h2>{[s.p, ...(s.more ?? [])].map((x) => <p key={x.en} className="mt-3 text-lg text-soft">{tr(x, locale)}</p>)}</section>)}
+    {(company.email || wa) && <section className="mt-12"><h2 className="mid">{tr(contactNote.t, locale)}</h2><p className="mt-3 text-lg text-soft">{tr(contactNote.p, locale)}</p><ul className="mt-3 grid gap-1 text-lg">{company.email && <li><a className="link" href={`mailto:${company.email}`}>{company.email}</a></li>}{wa && <li><a className="link" href={`https://wa.me/${wa}`}>WhatsApp</a></li>}</ul></section>}</article>;
 }
 
 function GuideRows({ locale, list }: P & { list: typeof guides }) {
