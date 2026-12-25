@@ -1,6 +1,8 @@
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+/** Every migration in order, so a new numbered file is tested without editing this list. */
+const MIGRATIONS = readdirSync('supabase/migrations').filter((f) => f.endsWith('.sql')).sort().map((f) => `migrations/${f.slice(0, -4)}`);
 import { PGlite } from '@electric-sql/pglite';
 
 const db = new PGlite(); const uid = { A: '00000000-0000-4000-8000-00000000000a', B: '00000000-0000-4000-8000-00000000000b', C: '00000000-0000-4000-8000-00000000000c', X: '00000000-0000-4000-8000-0000000000ff' };
@@ -12,7 +14,7 @@ async function as<T = Record<string, unknown>>(who: Who, sql: string, p: unknown
 const one = async (w: Who, s: string, p: unknown[] = []) => (await as<{ id: string; status: string }>(w, s, p))[0];
 const fails = (p: Promise<unknown>, re: RegExp) => assert.rejects(p, re);
 before(async () => {
-  for (const f of ['local/00_supabase_shim', 'migrations/0001_core', 'migrations/0002_rules', 'migrations/0003_seats', 'migrations/0004_establishment', 'migrations/0005_controls', 'migrations/0006_search_path']) await db.exec(readFileSync(`supabase/${f}.sql`, 'utf8'));
+  for (const f of ['local/00_supabase_shim', ...MIGRATIONS]) await db.exec(readFileSync(`supabase/${f}.sql`, 'utf8'));
   for (const s of ['A', 'B', 'C', 'X'] as const) { await db.query('insert into auth.users values ($1,$2)', [uid[s], `${s}@test.local`]); await db.query('update public.members set user_id=$1 where seat=$2', [uid[s], s]); }
   await db.exec("insert into public.tasks (code, title, owners, priority, due_day) values ('01','Receive licence','{C}','P0',15),('04','Open account','{C}','P0',15); insert into public.task_dependencies select a.id, b.id from public.tasks a, public.tasks b where a.code='04' and b.code='01'");
 });
@@ -20,7 +22,7 @@ before(async () => {
 test('three seats exist, and the private plan loads when it is present', async () => {
   assert.equal((await as('A', 'select 1 from members')).length, 3);
   if (!existsSync('private/plan.sql')) return; const full = new PGlite();
-  for (const f of ['supabase/local/00_supabase_shim', 'supabase/migrations/0001_core', 'supabase/migrations/0002_rules', 'supabase/migrations/0003_seats', 'supabase/migrations/0004_establishment', 'supabase/migrations/0005_controls', 'supabase/migrations/0006_search_path', 'private/plan']) await full.exec(readFileSync(`${f}.sql`, 'utf8'));
+  for (const f of ['supabase/local/00_supabase_shim', ...MIGRATIONS.map((m) => `supabase/${m}`), 'private/plan']) await full.exec(readFileSync(`${f}.sql`, 'utf8'));
   assert.deepEqual((await full.query('select (select count(*)::int from tasks) t, (select count(*)::int from phases) p')).rows, [{ t: 32, p: 6 }]); await full.close();
 });
 test('every public table has row-level security', async () => { const r = await db.query("select relname from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and relkind='r' and not relrowsecurity"); assert.deepEqual(r.rows, []); });
@@ -144,3 +146,16 @@ test('a staff account cannot read money, files or history, or write', async () =
   try { for (const t of ['ledger', 'contributions', 'files', 'audit_log']) assert.equal((await as('X', `select 1 from ${t}`)).length, 0, t); assert.ok((await as('X', 'select 1 from tasks')).length); await fails(as('X', "insert into customers(name) values('x')"), /row-level security/); } finally { (uid as Record<string, string>).X = me; }
 });
 test('every rule function looks up names in a fixed place', async () => { assert.deepEqual((await db.query("select proname from pg_proc where pronamespace='app'::regnamespace and proconfig is null")).rows, []); });
+test('website requests from D1 are copied once, keep their reference and time, and only by a member', async () => {
+  const r = { id: 'd1-req-1', no: 7, reference: 'OMX-2612-0007-ABC', created_at: '2026-12-20T08:00:00.000Z', kind: 'parts', name: 'Buyer', email: 'b@example.com', part_number: '123' };
+  const f = [{ name: 'plate.jpg', mime: 'image/jpeg', size: 10, path: 'd1-file-1' }];
+  const imp = (w: Who) => as<{ id: string }>(w, 'select app.import_enquiry($1::jsonb, $2::jsonb) id', [JSON.stringify(r), JSON.stringify(f)]);
+  await fails(imp('X'), /not allowed/);
+  const [a] = await imp('B'); const [b] = await imp('C'); assert.equal(a.id, b.id);
+  const e = await one('A', 'select reference, created_at::text t, created_by, source_no from enquiries where id=$1', [a.id]) as unknown as { reference: string; t: string; created_by: string | null; source_no: string };
+  assert.equal(e.reference, r.reference); assert.match(e.t, /^2026-12-20 08:00:00/); assert.equal(e.created_by, null); assert.equal((await as('A', 'select 1 from files where enquiry_id=$1', [a.id])).length, 1);
+  assert.equal((await as<{ n: string }>('A', 'select app.imported_upto()::text n'))[0].n, '7');
+  await as('A', "update enquiries set reference='OMX-FAKE', source_id='x', status='in_progress' where id=$1", [a.id]); const after = await one('A', 'select reference, source_id, status from enquiries where id=$1', [a.id]) as unknown as Record<string, string>;
+  assert.deepEqual([after.reference, after.source_id, after.status], [r.reference, 'd1-req-1', 'in_progress']);
+  await fails(as('A', "insert into enquiries(kind,name,email,source_id,reference) values('parts','x','x@x.x','fake','OMX-1')"), /permission denied/);
+});
