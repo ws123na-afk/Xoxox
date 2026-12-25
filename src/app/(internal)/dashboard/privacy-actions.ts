@@ -7,6 +7,7 @@ import * as d1p from '@/lib/privacy-server';
 import { drop } from '@/lib/storage';
 import type { State } from '../actions';
 import { actor, d1, d1HoldId, d1HoldOpen, d1Request } from './privacy-d1';
+import { requireChecked } from './requests-sync';
 
 /**
  * Owner actions on the privacy of website requests. The rules are in the databases: 0013 in Postgres for the dashboard copy, and
@@ -16,7 +17,7 @@ import { actor, d1, d1HoldId, d1HoldOpen, d1Request } from './privacy-d1';
 const ID = /^[0-9a-f-]{36}$/, D1ID = /^[0-9a-f-]{36}$/i, KEYS = ['request_without_order', 'erase_approvals', 'erase_approval_days'], KINDS = ['order', 'contract', 'dispute', 'investigation', 'legal'] as const;
 const text = (fd: FormData, k: string) => String(fd.get(k) ?? '').trim();
 async function act(fn: (q: Q, m: Member) => Promise<unknown>, ok: string): Promise<State> {
-  try { await asMember(async (q, m) => { if (m.role !== 'shareholder') throw { code: '42501' }; await fn(q, m); }); }
+  try { await requireChecked(); await asMember(async (q, m) => { if (m.role !== 'shareholder') throw { code: '42501' }; await fn(q, m); }); }
   catch (e) { if ((e as { digest?: string })?.digest?.startsWith('NEXT_')) throw e; return { error: friendly(e) }; }
   revalidatePath('/dashboard', 'layout'); return { ok };
 }

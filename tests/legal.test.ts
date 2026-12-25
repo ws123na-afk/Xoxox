@@ -27,3 +27,17 @@ test('the pages never offer what OMNEX does not do: no online payment, no market
   assert.match(en, /Online payments are switched off/); assert.match(en, /Marketplace sales are not offered/);
   assert.doesNotMatch(en, /\b(subscription|checkout|add to cart|clothing|perfume)\b/i);
 });
+
+/** Every English string in a content module, found by walking its exports. */
+const english = (mod: Record<string, unknown>) => { const out: string[] = []; const walk = (v: unknown) => { if (!v || typeof v !== 'object') return; if ('en' in v && typeof (v as { en: unknown }).en === 'string') { out.push((v as { en: string }).en); return; } for (const x of Object.values(v)) walk(x); }; walk(mod); return out; };
+
+test('software and SaaS are advertised for enquiry only: no subscription, recurring payment or self-service purchase', async () => {
+  const mods = await Promise.all(['services', 'site', 'landing', 'seo', 'advisor', 'guides', 'parts'].map((m) => import(`../src/content/${m}`)));
+  const site = mods.flatMap(english).join(' \n');
+  assert.ok(site.length > 1000, 'the content modules were read');
+  assert.doesNotMatch(site, /\b(subscribe|sign up|free trial|start (your )?trial|buy now|add to cart|checkout|pay now|per month|\/mo)\b/i);
+  const terms = legal.terms.s.flatMap((s) => [s.p, ...(s.more ?? [])]).map((s) => s.en).join(' ');
+  assert.match(terms, /takes enquiries for them only: it sells no subscriptions, takes no automatic or recurring payments and offers no self-service purchase or sign-up/);
+  for (const p of ['Tyre Pulse', 'EasyVoiceQuote', 'LoadPulse', 'ANUM360 OS']) assert.ok(terms.includes(p), `${p} is named in the terms`);
+  assert.match(terms, /licensed under its own written agreement/);
+});

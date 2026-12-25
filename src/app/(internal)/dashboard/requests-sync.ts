@@ -61,3 +61,8 @@ export const prepareRequests = cache(async (): Promise<boolean> => {
   try { await ensureErasuresApplied(); return await syncRequests(process.env.OMNEX_COPY_REQUESTS === '1' && await copyAllowed()); }
   catch (e) { console.error('Erasures could not be checked', e); return false; }
 });
+
+/** Shown instead of request details when the erasure check could not run: a restored copy must never be read unchecked. */
+export const HELD = 'Request details are hidden because erasures could not be checked just now. Reload the page to try again.';
+/** Throws, with the message above, unless erasures were checked. For actions and routes that read or change a request. */
+export async function requireChecked() { if (!(await prepareRequests())) throw { code: 'P0001', message: HELD }; }

@@ -1,6 +1,6 @@
 # OMNEX Gulf Solutions F.Z.C: legal pages for independent review
 
-Version **draft-5** of 2026-12-25. Status: draft, not reviewed by a UAE-licensed lawyer, not approved by the owners, not in force (reviewed = false).
+Version **draft-6** of 2026-12-25. Status: draft, not reviewed by a UAE-licensed lawyer, not approved by the owners, not in force (reviewed = false).
 
 Generated from `src/content/legal.ts` by `npx tsx scripts/legal-pack.ts`. Do not edit by hand.
 
@@ -258,7 +258,17 @@ Generated from `src/content/legal.ts` by `npx tsx scripts/legal-pack.ts`. Do not
 
 <div dir="rtl" lang="ar"><b>AR</b> الخدمات المشار إليها بأنها غير مفتوحة بعد تستقبل تسجيل الاهتمام فقط وليس الطلبات. وفي الوساطة التجارية يُتفق على العمولة كتابةً قبل أي تعريف بين الأطراف. ولا يقدّم هذا الموقع البيع عبر سوق إلكتروني.</div>
 
-### terms.10 Using this website / استخدام هذا الموقع
+### terms.10 Software and technology services / البرمجيات والخدمات التقنية
+
+**EN** Our software products and our IT, AI, design and development services are offered by written quotation. This website takes enquiries for them only: it sells no subscriptions, takes no automatic or recurring payments and offers no self-service purchase or sign-up.
+
+<div dir="rtl" lang="ar"><b>AR</b> نقدّم منتجاتنا البرمجية وخدماتنا في تقنية المعلومات والذكاء الاصطناعي والتصميم والتطوير بعرض سعر مكتوب. ويستقبل هذا الموقع الاستفسارات عنها فقط: فلا يبيع اشتراكات، ولا يتقاضى مدفوعات تلقائية أو متكررة، ولا يتيح الشراء أو التسجيل الذاتي.</div>
+
+**EN** Each software product (Tyre Pulse, EasyVoiceQuote, LoadPulse, ANUM360 OS and any later product) is licensed under its own written agreement, which sets the licence, fees, service levels, support and the handling of your data in it. That agreement prevails over these terms for the product. LoadPulse and ANUM360 OS are in preparation and take registrations of interest only.
+
+<div dir="rtl" lang="ar"><b>AR</b> يُرخَّص كل منتج برمجي (Tyre Pulse وEasyVoiceQuote وLoadPulse وANUM360 OS وأي منتج لاحق) باتفاقية مكتوبة خاصة به، تحدد الترخيص والرسوم ومستويات الخدمة والدعم والتعامل مع بياناتك فيه. وتسري تلك الاتفاقية على المنتج قبل هذه الشروط. ولا يزال LoadPulse وANUM360 OS قيد الإعداد، ويستقبلان تسجيل الاهتمام فقط.</div>
+
+### terms.11 Using this website / استخدام هذا الموقع
 
 **EN** Please use the site lawfully. Do not send false information or someone else’s data without their permission, upload harmful files, try to reach private areas or send automated bulk requests. The dashboard is for authorised OMNEX team members only.
 
@@ -268,7 +278,7 @@ Generated from `src/content/legal.ts` by `npx tsx scripts/legal-pack.ts`. Do not
 
 <div dir="rtl" lang="ar"><b>AR</b> النصوص والتصميم والصور في هذا الموقع ملك لأومنيكس أو لمن رخّصها لنا، ولا يجوز نسخها لاستخدام تجاري دون إذن مكتوب منا.</div>
 
-### terms.11 Responsibility / المسؤولية
+### terms.12 Responsibility / المسؤولية
 
 **EN** We are responsible for what UAE law makes us responsible for, including the Civil Transactions Law (Federal Decree-Law No. 25 of 2025). For business customers, and only as far as mandatory law allows, our total liability for a supply is limited to the price paid for it, and we are not liable for indirect losses such as downtime or lost profit. A court keeps its powers over agreed compensation.
 
@@ -278,19 +288,19 @@ Generated from `src/content/legal.ts` by `npx tsx scripts/legal-pack.ts`. Do not
 
 <div dir="rtl" lang="ar"><b>AR</b> ولا تسري هذه الحدود على المسؤولية عن الغش، أو الخطأ الجسيم، أو الفعل الضار، أو الوفاة أو الإصابة البدنية، أو التزامات حماية المستهلك الآمرة، أو أي مسؤولية أخرى لا يجيز القانون تحديدها. وإذا كنت تشتري بصفتك مستهلكاً فإن حقوقك وفق القانون الاتحادي رقم 15 لسنة 2020 بشأن حماية المستهلك تسري بالكامل ولا تنتقص منها هذه الشروط.</div>
 
-### terms.12 Electronic documents / المستندات الإلكترونية
+### terms.13 Electronic documents / المستندات الإلكترونية
 
 **EN** Contracts, quotations, order confirmations, invoices, notices and other business messages may be issued, accepted and kept electronically, subject to the law. Being electronic does not on its own make them invalid, as Federal Decree-Law No. 46 of 2021 on Electronic Transactions and Trust Services provides. We keep records of accepted quotations and confirmations with their dates.
 
 <div dir="rtl" lang="ar"><b>AR</b> يجوز إصدار العقود وعروض الأسعار وتأكيدات الطلبات والفواتير والإشعارات وغيرها من المراسلات التجارية وقبولها وحفظها إلكترونياً، مع مراعاة أحكام القانون. ولا يجعلها شكلها الإلكتروني باطلة بذاته، وفق المرسوم بقانون اتحادي رقم 46 لسنة 2021 بشأن المعاملات الإلكترونية وخدمات الثقة. ونحتفظ بسجلات عروض الأسعار المقبولة والتأكيدات مع تواريخها.</div>
 
-### terms.13 Law and disputes / القانون وتسوية النزاعات
+### terms.14 Law and disputes / القانون وتسوية النزاعات
 
 **EN** These terms are governed by the applicable federal laws of the United Arab Emirates and the applicable laws of the Emirate of Ajman. We will first try to settle any dispute by discussion. If that fails, and subject to mandatory rules on jurisdiction and to consumer rights, the competent courts in the Emirate of Ajman decide it.
 
 <div dir="rtl" lang="ar"><b>AR</b> تخضع هذه الشروط للقوانين الاتحادية المطبقة في دولة الإمارات العربية المتحدة وللتشريعات المحلية المطبقة في إمارة عجمان. وسنسعى أولاً إلى تسوية أي نزاع بالطرق الودية، فإن تعذّر ذلك، ومع مراعاة قواعد الاختصاص الآمرة وحقوق المستهلك، يكون الاختصاص بالفصل فيه للمحاكم المختصة في إمارة عجمان.</div>
 
-### terms.14 Changes to these terms / التغييرات على هذه الشروط
+### terms.15 Changes to these terms / التغييرات على هذه الشروط
 
 **EN** We may update these terms. A quotation or order is governed by the terms in force on the date of the quotation.
 
@@ -377,3 +387,4 @@ Generated from `src/content/legal.ts` by `npx tsx scripts/legal-pack.ts`. Do not
 | draft-3 | 2026-12-25 | Cookie wording no longer claims Cloudflare bot protection is off (not verified). Civil Transactions Law reference added. Version line on each page. | not yet | not yet | not in force |
 | draft-4 | 2026-12-25 | English and Arabic compared clause by clause. Arabic aligned with Civil Transactions Law terms (طلبية for orders, الغش, الكسب الفائت, التعويض الاتفاقي, تبعة الهلاك, عربون), hash instead of encrypted, dealer added, quotation is an offer and the contract forms as set out under Orders. | not yet | not yet | not in force |
 | draft-5 | 2026-12-25 | A quotation no longer binds unless it says so. Transfers: hosting in Europe does not by itself meet UAE law (Articles 22 and 23). Retention: requests without an order reviewed 12 months after the last meaningful contact; VAT 5 years and corporate tax 7 years where they apply. | not yet | not yet | not in force |
+| draft-6 | 2026-12-25 | Terms: software and technology services are offered by written quotation; the website takes enquiries only, with no subscriptions, recurring payments or self-service purchase; each software product is licensed under its own written agreement. | not yet | not yet | not in force |
