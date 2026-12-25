@@ -306,3 +306,74 @@ test('agreements: an automatic renewal rolls forward in the list instead of bein
   const a = await row(auto), f = await row(fixed); assert.equal(a.stored, '2020-12-31'); assert.equal(f.ends, '2020-12-31'); assert.equal(f.standing, 'ended');
   assert.equal(a.future, true); assert.match(a.ends, /-12-31$/); assert.notEqual(a.standing, 'ended'); assert.equal(Date.parse(a.ends) - Date.parse(a.notice), 30 * 864e5);
 });
+// --- inventory and margins (0009) ---
+const S = 'S' as Who; const INV_STAFF = '00000000-0000-4000-8000-0000000000dd'; (uid as Record<string, string>).S = INV_STAFF;
+const part = async (sku: string) => (await as<Row>('B', `insert into products(sku,name,manufacturer,grade,category,oem_number,cost,price) values('${sku}','Part ${sku}','T','OEM','filters','N-${sku}',5,20) returning id`))[0].id;
+const move = (w: Who, product: string, kind: string, qty: number, extra: Record<string, unknown> = {}) => { const k = Object.keys(extra); return as<Row>(w, `insert into stock_movements(product_id,kind,quantity${k.map((x) => `,${x}`).join('')}) values($1,$2,$3${k.map((_, i) => `,$${i + 4}`).join('')}) returning id, quantity, stock_after`, [product, kind, qty, ...Object.values(extra)]).then((r) => r[0]); };
+const stock = async (id: string) => (await as<Row>('A', 'select stock::text, avg_cost::text from products_read where id=$1', [id]))[0];
+const quote = async (n: string, cost: number, price: number) => (await as<Row>('A', `insert into quotations(number,description,landed_cost,price,valid_until,status) values('${n}','x',${cost},${price},'2099-01-01','sent') returning id, status`))[0];
+test('stock never goes below zero, and stock is moved only by the ledger', async () => {
+  const p = await part('INV1'); await move('A', p, 'receipt', 5, { unit_cost: 10 });
+  await fails(move('A', p, 'issue', 6), /Only 5 in stock/); await move('A', p, 'issue', 5); assert.equal((await stock(p)).stock, '0');
+  await fails(move('A', p, 'adjustment', 1, { reason: 'damaged' }), /Only 0 in stock/);
+  await fails(as('A', 'update products set stock=99 where id=$1', [p]), /permission denied/); await fails(as('A', 'update products set avg_cost=1 where id=$1', [p]), /permission denied/);
+  await fails(as('B', "insert into products(sku,name,manufacturer,grade,category,oem_number,stock) values('INV9','x','T','OEM','f','N9',50)"), /permission denied/);
+});
+test('a receipt needs a unit cost, and a purchase order that was approved', async () => {
+  const p = await part('INV2'); await fails(move('A', p, 'receipt', 3), /needs the unit cost/);
+  const o = await order(await supplier(), 'INV-PO1'); await fails(move('A', p, 'receipt', 3, { unit_cost: 4, purchase_order_id: o.id }), /approved, ordered or received/);
+  await as('A', "update purchase_orders set status='approved' where id=$1", [o.id]); const m = await move('A', p, 'receipt', 3, { unit_cost: 4, purchase_order_id: o.id }); assert.equal(m.stock_after, 3);
+  await fails(move('X', p, 'receipt', 1, { unit_cost: 1 }), /row-level security/);
+});
+test('an adjustment needs a reason, and the reason sets the direction', async () => {
+  const p = await part('INV3'); await fails(move('A', p, 'adjustment', 2), /needs a reason/); await fails(move('A', p, 'adjustment', 2, { reason: 'made_up' }), /reason from the list/);
+  assert.equal((await move('A', p, 'adjustment', 2, { reason: 'found' })).quantity, 2); assert.equal((await move('A', p, 'adjustment', 1, { reason: 'damaged' })).quantity, -1); assert.equal((await stock(p)).stock, '1');
+});
+test('movements cannot be edited or deleted, only reversed once', async () => {
+  const p = await part('INV4'); const m = await move('A', p, 'receipt', 4, { unit_cost: 2 });
+  await fails(as('A', 'update stock_movements set quantity=40 where id=$1', [m.id]), /permission denied/); await fails(as('A', 'delete from stock_movements where id=$1', [m.id]), /permission denied/);
+  await fails(db.query('update public.stock_movements set quantity=40 where id=$1', [m.id]), /cannot be changed/); await fails(db.query('delete from public.stock_movements where id=$1', [m.id]), /cannot be changed/);
+  const rev = (note: string) => as<Row>('B', 'insert into stock_movements(product_id,kind,quantity,reverses_id,note) select product_id,kind,1,id,$2 from stock_movements where id=$1 returning quantity', [m.id, note]);
+  await fails(rev(''), /Say why/); assert.equal((await rev('Typed twice'))[0].quantity, -4); assert.equal((await stock(p)).stock, '0'); await fails(rev('Again'), /already been reversed/);
+});
+test('average cost is weighted over two receipts and kept by issues', async () => {
+  const p = await part('INV5'); await move('A', p, 'receipt', 10, { unit_cost: 5 }); await move('A', p, 'receipt', 10, { unit_cost: 8 }); assert.deepEqual(await stock(p), { stock: '20', avg_cost: '6.5000' });
+  const out = await move('A', p, 'issue', 4); assert.equal((await as<Row>('A', 'select unit_cost from stock_movements_read where id=$1', [out.id]))[0].unit_cost, '6.5000'); assert.deepEqual(await stock(p), { stock: '16', avg_cost: '6.5000' });
+  await move('A', p, 'receipt', 4, { unit_cost: 14.5 }); assert.equal((await stock(p)).avg_cost, '8.1000'); // (16 x 6.5 + 4 x 14.5) / 20
+});
+test('staff cannot read cost, price, margins or movement costs', async () => {
+  await db.query("insert into auth.users values ($1,'staff2@test.local')", [INV_STAFF]); await db.query("insert into members(user_id,role,display_name) values($1,'staff','Staff two')", [INV_STAFF]);
+  const p = await part('INV6'); await move('A', p, 'receipt', 2, { unit_cost: 3 }); const q = await quote('INV-Q0', 50, 100); await as('A', "insert into cost_lines(quotation_id,kind,amount) values($1,'goods',40)", [q.id]);
+  for (const s of ['select cost from products', 'select price from products', 'select avg_cost from products', 'select * from products', 'select landed_cost from quotations', 'select price from quotations', 'select unit_cost from stock_movements']) await fails(as(S, s), /permission denied/);
+  assert.ok((await as(S, 'select stock from products')).length); assert.ok((await as(S, 'select number from quotations')).length); assert.equal((await as<Row>(S, 'select count(*)::int n from quotations'))[0].n, (await as<Row>('A', 'select count(*)::int n from quotations'))[0].n);
+  const r = (await as<Row>(S, 'select * from products_read where id=$1', [p]))[0]; assert.equal(r.stock, 2); assert.deepEqual([r.cost, r.price, r.avg_cost, r.stock_value], [null, null, null, null]);
+  const qr = (await as<Row>(S, 'select * from quotations_read where id=$1', [q.id]))[0]; assert.deepEqual([qr.landed_cost, qr.price, qr.profit, qr.margin_pct, qr.markup_pct], [null, null, null, null, null]);
+  assert.ok((await as<Row>(S, 'select unit_cost from stock_movements_read')).every((m) => m.unit_cost === null));
+  for (const t of ['cost_lines', 'product_margins', 'margin_summary']) assert.equal((await as(S, `select 1 from ${t}`)).length, 0, t);
+  assert.equal((await as<Row>('A', 'select cost from products_read where id=$1', [p]))[0].cost, '5.00'); assert.equal((await as('A', 'select 1 from margin_summary')).length, 1);
+});
+test('landed cost follows the cost lines once a quotation has any', async () => {
+  const q = (await as<Row>('A', "insert into quotations(number,description,landed_cost,price,valid_until) values('INV-Q1','x',500,1000,'2099-01-01') returning id"))[0];
+  const lc = async () => (await as<Row>('A', 'select landed_cost from quotations_read where id=$1', [q.id]))[0].landed_cost; assert.equal(await lc(), '500.00');
+  await as('A', "insert into cost_lines(quotation_id,kind,amount) values($1,'goods',100)", [q.id]); const usd = (await as<Row>('B', "insert into cost_lines(quotation_id,kind,amount,currency,fx_rate) values($1,'freight',50,'USD',3.6725) returning id", [q.id]))[0];
+  assert.equal(await lc(), '283.63'); await as('A', 'update quotations set landed_cost=1 where id=$1', [q.id]); assert.equal(await lc(), '283.63');
+  await fails(as('A', "insert into cost_lines(quotation_id,kind,amount,fx_rate) values($1,'duty',5,2)", [q.id]), /check constraint/);
+  await as('A', 'update cost_lines set archived_at=now() where id=$1', [usd.id]); assert.equal(await lc(), '100.00');
+  assert.equal((await as<Row>('A', 'select margin_pct::text m, markup_pct::text k from quotations_read where id=$1', [q.id]))[0].k, '900.0');
+});
+test('a quotation below the minimum margin cannot be sent without an approved decision, and a sent one is frozen', async () => {
+  const q = await quote('INV-Q2', 90, 100); assert.equal(q.status, 'draft');
+  await as('A', 'update settings set min_margin=20'); await fails(as('A', "update quotations set status='sent' where id=$1", [q.id]), /below the agreed minimum of 20/);
+  await fails(as('A', "update quotations set status='accepted' where id=$1", [q.id]), /Send the quotation/);
+  const open = await ins('C', "insert into decisions(title,detail,category) values('Thin','x','major_contract')"); await as('A', 'update quotations set decision_id=$2 where id=$1', [q.id, open.id]); await fails(as('A', "update quotations set status='sent' where id=$1", [q.id]), /below the agreed minimum/);
+  const d = await passed('major_contract', 0); await as('A', 'update quotations set decision_id=$2 where id=$1', [q.id, d]); await as('A', "update quotations set status='sent' where id=$1", [q.id]);
+  await fails(as('A', 'update quotations set price=200 where id=$1', [q.id]), /frozen/); await fails(as('B', 'update quotations set landed_cost=1 where id=$1', [q.id]), /frozen/); await fails(as('A', 'update quotations set decision_id=null where id=$1', [q.id]), /frozen/);
+  await fails(as('A', "insert into cost_lines(quotation_id,kind,amount) values($1,'freight',1)", [q.id]), /frozen/); await fails(as('A', "update quotations set status='draft' where id=$1", [q.id]), /cannot go back to draft/);
+  await as('A', "update quotations set warranty='12 months' where id=$1", [q.id]); await as('A', "update quotations set status='accepted' where id=$1", [q.id]);
+  const ok = await quote('INV-Q3', 50, 100); await as('A', "update quotations set status='sent' where id=$1", [ok.id]);
+  const s = (await as<Row>('A', 'select won, margin_pct::text, markup_pct::text from margin_summary'))[0]; assert.ok(Number(s.won) >= 1); await as('A', 'update settings set min_margin=null');
+});
+test('the public catalogue still shows no cost, price or stock', async () => {
+  const r = await as<Row>('anon', 'select * from catalogue'); assert.ok(r.length); for (const k of ['cost', 'price', 'stock', 'avg_cost', 'reorder_level']) assert.ok(r.every((x) => !(k in x)), k);
+  for (const t of ['products_read', 'quotations_read', 'stock_movements_read', 'cost_lines', 'stock_movements', 'margin_summary', 'product_margins']) await fails(as('anon', `select 1 from ${t}`), /permission denied/);
+});

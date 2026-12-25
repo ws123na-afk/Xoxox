@@ -11,5 +11,6 @@
 
 - **Work log (`0008_work_log.sql`):** work_logs (one per member per day, statuses draft, submitted, returned, reviewed; reviewed is locked). Staff insert and update their own rows only. `app.can_see_comment` decides who reads and writes each comment thread; comments also accept work_logs, agreements, invoices and sales_orders
 
+- **Inventory and margins (`0009_inventory_margins.sql`):** stock_movements (append-only: receipt, issue, adjustment, customer_return, supplier_return; fixed adjustment reasons with a direction; one reversal per movement), cost_lines (per quotation, AED or currency with rate). New columns: products.avg_cost, products.reorder_level, quotations.decision_id, settings.min_margin. Views: products_read, quotations_read, stock_movements_read (money filled for shareholders only), product_margins and margin_summary (shareholders only). products and quotations money columns are no longer readable from the tables; `stock` and `avg_cost` are written only by the movement trigger
 Every working table has id, created_by, created_at, updated_at, archived_at. Nothing can be deleted by the app.
-**Still to add from the brief:** manufacturers and equipment compatibility as separate tables, inventory movements, sales orders, shipments, invoices, brokerage commissions, warranty claims, support tickets, customer and supplier logins.
+**Still to add from the brief:** manufacturers and equipment compatibility as separate tables, sales orders, shipments, invoices, brokerage commissions, warranty claims, support tickets, customer and supplier logins.
