@@ -7,6 +7,7 @@
 - **Money:** ledger, contributions
 - **Company:** compliance, risks, files, audit_log
 - **Establishment (`0004_establishment.sql`):** setup_items, setup_dependencies, setup_confirmations. `files.setup_id` links a document to its item, `settings.setup_starts` is day 1 of the 30-day roadmap
+- **Agreements (`0010_agreements.sql`):** agreements, plus `files.agreement_id` for the signed copies. `ends_on` and `notice_by` are set by trigger from `starts_on`, `term_months` and `notice_days`. `value` is not readable by the `authenticated` role directly: the dashboard reads view `agreement_list` (security invoker), which returns the value only to shareholders (`app.agreement_value`) and adds `counterparty`, the current period end `ends` (automatic renewals roll forward), its `notice` date and `standing` (active, expiring, ended) for signed agreements. Statuses: draft, in_review, signed, terminated
 
 - **Work log (`0008_work_log.sql`):** work_logs (one per member per day, statuses draft, submitted, returned, reviewed; reviewed is locked). Staff insert and update their own rows only. `app.can_see_comment` decides who reads and writes each comment thread; comments also accept work_logs, agreements, invoices and sales_orders
 

@@ -21,4 +21,7 @@ export const agenda = (q: Q, from: string, to: string) => q<Item>(`select * from
   union all select due_date::text, name, 'Project', '/dashboard/projects/'||id from projects where status not in ('delivered','cancelled') and archived_at is null
   union all select expected_on::text, number, 'Delivery expected', '/dashboard/purchase-orders/'||id from purchase_orders where status in ('approved','ordered')
   union all select valid_until::text, number, 'Quotation expires', '/dashboard/quotations/'||id from quotations where status='sent' and archived_at is null
+  union all select ends::text, title, 'Agreement ends', '/dashboard/agreements/'||id from agreement_list where status='signed' and archived_at is null and standing <> 'ended'
+  union all select notice::text, title, 'Notice deadline', '/dashboard/agreements/'||id from agreement_list where status='signed' and archived_at is null and standing <> 'ended'
+  union all select (least(notice, ends) - remind_days)::text, 'Decide on '||title, 'Reminder', '/dashboard/agreements/'||id from agreement_list where status='signed' and archived_at is null and least(notice, ends) >= (now() at time zone 'Asia/Dubai')::date
   union all select held_on::text, title, 'Meeting', '/dashboard/meetings/'||id from meetings) x where d between $1 and $2 order by d, "type"`, [from, to]);
