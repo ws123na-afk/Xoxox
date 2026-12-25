@@ -4,7 +4,9 @@
 -- Nothing here erases anything on its own: people approve, a person erases, and the server re-applies erasures already done in D1.
 
 alter table public.enquiries add column privacy_version text, add column erased_at timestamptz, add column last_contact_at timestamptz,
-  add column keep_reason text check (keep_reason in ('order','contract','dispute','investigation','legal'));
+  add column keep_reason text check (keep_reason in ('order','contract','dispute','investigation','legal')),
+  add column privacy_imported_at timestamptz, -- set by app.import_privacy, so a copy cut off before that step is finished later
+  add column privacy_missing_at timestamptz; -- its website record was not found when finishing it; looked for again after a day
 -- Shareholders edit only the working fields. Personal details come from the website and change only by erasure.
 revoke update on public.enquiries from authenticated;
 grant update (status, owner, internal_note, archived_at) on public.enquiries to authenticated;
@@ -218,9 +220,35 @@ begin
 end $$;
 -- Re-applies erasures already done in D1 or recorded in the erasure ledger, for example after this database is restored from a backup.
 -- Server only: not granted to signed-in users, so nobody can erase through it without the approvals.
+-- Website requests known to be erased. A copy made from an older read of the website record is blanked as it is inserted, so two
+-- page loads at once (one copying a request, the other applying its erasure and reading) cannot leave erased details in the copy:
+-- applying erasures and inserting copies take the same lock, and whichever runs second sees what the first did.
+create table app.erased_sources (source_id text primary key, at timestamptz not null default now());
+revoke all on app.erased_sources from public;
+create function app.copy_of_erased() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if new.source_id is null then return new; end if;
+  perform pg_advisory_xact_lock(7313130013);
+  if exists (select 1 from app.erased_sources where source_id = new.source_id) then
+    new.name := '[erased]'; new.email := '[erased]'; new.company := null; new.phone := null; new.country := null; new.vin := null; new.message := null;
+    new.internal_note := null; new.keep_reason := null; new.ip_hash := case when new.ip_hash is null then null else 'erased' end; new.erased_at := now();
+  end if;
+  return new;
+end $$;
+create trigger a_copy_of_erased before insert on public.enquiries for each row execute function app.copy_of_erased();
+create function app.file_of_erased() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if exists (select 1 from public.enquiries where id = new.enquiry_id and erased_at is not null) then new.name := '[erased]'; end if;
+  return new;
+end $$;
+create trigger a_file_of_erased before insert on public.files for each row execute function app.file_of_erased();
+revoke all on function app.copy_of_erased(), app.file_of_erased() from public;
+
 create function app.apply_erasures(source_ids text[]) returns int language plpgsql security definer set search_path = '' as $$
 declare eid uuid; n int := 0;
 begin
+  perform pg_advisory_xact_lock(7313130013); -- see app.copy_of_erased
+  insert into app.erased_sources (source_id) select distinct unnest(source_ids) on conflict do nothing;
   for eid in select id from public.enquiries where (source_id = any(source_ids) or id::text = any(source_ids)) and erased_at is null for update loop
     perform app.blank_request(eid, 'erasure re-applied from the website record', null); n := n + 1;
   end loop; return n;
@@ -232,7 +260,7 @@ create function app.import_privacy(eid uuid, r jsonb, c jsonb) returns void lang
 declare x jsonb;
 begin
   if not exists (select 1 from public.enquiries where id = eid and source_id = r->>'id') then raise exception 'That request does not match.'; end if;
-  update public.enquiries set privacy_version = r->>'privacy_version' where id = eid and privacy_version is null and r->>'privacy_version' is not null;
+  update public.enquiries set privacy_version = coalesce(privacy_version, r->>'privacy_version'), privacy_imported_at = now() where id = eid;
   for x in select * from jsonb_array_elements(coalesce(c, '[]'::jsonb)) loop
     insert into public.consents (enquiry_id, source_id, purpose, given, notice_version, source, at)
     values (eid, x->>'id', x->>'purpose', (x->>'given')::int = 1, x->>'notice_version', x->>'source', coalesce((x->>'at')::timestamptz, now())) on conflict (source_id) do nothing;

@@ -1,8 +1,10 @@
 import Link from 'next/link';
 import { asMember } from '@/lib/auth';
+import { requestDataReady } from '../requests-sync';
 import { label, resources } from '@/lib/resources';
 import { Head, when } from '../../parts';
 export default async function Activity({ searchParams }: { searchParams: Promise<{ who?: string }> }) {
+  await requestDataReady(); // erased requests are erased before anything is read; nothing is shown if that fails
   const w = (await searchParams).who ?? ''; const ok = /^[0-9a-f-]{36}$/.test(w) ? w : null;
   const { rows, people } = await asMember(async (q) => ({ people: await q<{ id: string; display_name: string }>('select id, display_name from members order by seat'), rows: await q<{ id: string; at: string; name: string | null; table_name: string; row_id: string; action: string; changes: Record<string, unknown> }>("select a.*, m.display_name name from audit_log a left join members m on m.id=a.member_id where a.member_id is not null and ($1::uuid is null or a.member_id=$1) order by a.at desc limit 200", [ok]) }));
   return <><Head t="Activity history" p="Written by the database on every change. Nobody can edit or delete it." /><nav aria-label="Filter by person" className="chips mb-6 flex flex-wrap gap-2"><Link href="?" className="chip" aria-current={!ok ? 'true' : undefined}>Everyone</Link>{people.map((p) => <Link key={p.id} href={`?who=${p.id}`} className="chip" aria-current={ok === p.id ? 'true' : undefined}>{p.display_name}</Link>)}</nav>

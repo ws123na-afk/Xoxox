@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { asMember } from '@/lib/auth';
-import { prepareRequests } from './requests-sync';
+import { requestDataReady } from './requests-sync';
 import { agenda, DUE, pnl, settings } from './data';
 import { day, money, Panel, Stats, Status, today } from '../parts';
 import { Join } from '../ui';
@@ -8,7 +8,7 @@ import { ready, setupItems } from './setup-list';
 type Row = { id: string; code: string | null; title: string; status: string; due: string | null; due_day: number | null };
 export default async function Overview() {
   const now = today(); const month = `${now.slice(0, 7)}-01`; const soon = new Date(Date.parse(now) + 30 * 864e5).toISOString().slice(0, 10); const past = new Date(Date.parse(now) - 365 * 864e5).toISOString().slice(0, 10);
-  await prepareRequests(); // erased requests are erased before anything is read
+  await requestDataReady(); // erased requests are erased before anything is read; nothing is shown if that fails
   const x = await asMember(async (q, m) => ({ m, up: await setupItems(q), s: await settings(q), p: await pnl(q, month, now), next: await agenda(q, now, soon), late: (await agenda(q, past, new Date(Date.parse(now) - 864e5).toISOString().slice(0, 10))).filter((i) => !['Meeting', 'Reminder'].includes(i.type)),
     mine: await q<Row>(`select t.id, t.code, t.title, t.status, ${DUE}::text due, t.due_day from tasks t where $1 = any(t.owners) and t.status not in ('completed','cancelled') and t.archived_at is null order by (t.status='blocked') desc, ${DUE} nulls last, t.due_day, t.code limit 8`, [m.seat ?? '']),
     c: (await q<Record<string, number>>("select count(*) filter (where status not in ('completed','cancelled'))::int open, count(*) filter (where status='blocked')::int blocked, count(*) filter (where status='completed')::int done, count(*)::int total from tasks where archived_at is null"))[0],

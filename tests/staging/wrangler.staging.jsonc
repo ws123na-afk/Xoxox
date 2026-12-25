@@ -1,0 +1,8 @@
+// Local staging only: D1 and R2 emulated on this machine by wrangler. No account, no ids, no remote bindings.
+{
+  "name": "omnex-staging-local",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "d1_databases": [{ "binding": "DB", "database_name": "omnex-staging", "database_id": "00000000-0000-4000-8000-000000000000", "migrations_dir": "../../cloudflare/migrations" }],
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "omnex-staging" }]
+}

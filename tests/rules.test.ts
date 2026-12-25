@@ -508,8 +508,19 @@ const request = async (extra: Record<string, unknown> = {}) => { const id = `d1-
   const r = { id, no, reference: `OMX-PRIV-${no}`, created_at: '2026-12-01T08:00:00Z', kind: 'parts', name: 'Private Person', email: 'person@example.com', phone: '+971500000000', message: 'my VIN is in the photo', vin: 'WVWZZZ1JZXW000001', privacy_version: '2026-12-25', ...extra };
   const [{ e }] = await as<{ e: string }>('A', 'select app.import_enquiry($1::jsonb, $2::jsonb) e', [JSON.stringify(r), JSON.stringify([{ name: 'person-photo.jpg', mime: 'image/jpeg', size: 9, path: crypto.randomUUID() }])]);
   await db.query('select app.import_privacy($1, $2::jsonb, $3::jsonb)', [e, JSON.stringify(r), JSON.stringify([{ id: `${id}-c1`, purpose: 'marketing', given: 1, notice_version: '2026-12-25', source: 'form' }])]); return { e, id }; };
+test('a request erased on the website before its copy arrives is copied erased, with its file names', async () => {
+  const id = `d1-late-${Math.random().toString(36).slice(2)}`, no = Math.floor(Math.random() * 1e9) + 1000;
+  await db.query('select app.apply_erasures($1)', [[id]]); // the erasure is known first, as when a second page load applied it
+  const [{ e }] = await as<{ e: string }>('A', 'select app.import_enquiry($1::jsonb, $2::jsonb) e', [JSON.stringify({ id, no, reference: `OMX-LATE-${no}`, kind: 'parts', name: 'Late Person', email: 'late@example.com', phone: '+971500000001', created_at: '2026-12-01T08:00:00Z' }), JSON.stringify([{ name: 'late-id-card.jpg', mime: 'image/jpeg', size: 9, path: crypto.randomUUID() }])]);
+  const r = await get('A', 'select name, email, phone, erased_at from enquiries where id=$1', [e]); assert.deepEqual([r.name, r.email, r.phone, !!r.erased_at], ['[erased]', '[erased]', null, true]);
+  assert.equal((await get('A', 'select name from files where enquiry_id=$1', [e])).name, '[erased]');
+  const hist = JSON.stringify((await db.query('select changes from audit_log where row_id=$1', [e])).rows); assert.ok(!hist.includes('Late Person') && !hist.includes('late@example.com'));
+  await fails(as('A', 'select * from app.erased_sources'), /permission denied/);
+});
 test('a request keeps the privacy notice version it was sent with, and its personal details are not edited by hand', async () => {
   const { e } = await request(); assert.equal((await get('A', 'select privacy_version v from enquiries where id=$1', [e])).v, '2026-12-25');
+  assert.ok((await get('A', 'select privacy_imported_at t from enquiries where id=$1', [e])).t, 'import_privacy marks the copy finished, so a copy cut off before it is finished at the next sync');
+  for (const c of ['privacy_imported_at=null', 'privacy_missing_at=now()']) await fails(as('A', `update enquiries set ${c} where id=$1`, [e]), /permission denied/);
   for (const c of ["privacy_version='x'", "name='Someone else'", "erased_at=now()", "keep_reason='legal'"]) await fails(as('A', `update enquiries set ${c} where id=$1`, [e]), /permission denied/);
   await fails(as('A', 'insert into privacy_log(enquiry_id,action,reason) values($1,$2,$3)', [e, 'erase', 'just because']), /permission denied/);
   assert.equal((await get('A', 'select given from consents_current where enquiry_id=$1', [e])).given, true); await fails(db.query('update consents set given=false where enquiry_id=$1', [e]), /cannot be changed/);

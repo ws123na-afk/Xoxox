@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { asMember } from '@/lib/auth';
+import { requestDataReady } from '../../../requests-sync';
 import { company } from '@/content/site';
 import { day } from '../../../../parts';
 import { PrintButton } from '../../../../ui';
@@ -13,6 +14,7 @@ const amt = (v: number) => v.toLocaleString('en-AE', { minimumFractionDigits: 2,
  *  Shows the UAE tax invoice particulars (Executive Regulation Art. 59): the words Tax Invoice, supplier name, address and TRN,
  *  buyer, number, dates, description, VAT rate and amount in AED, and the total. Missing company facts are flagged, never filled in. */
 export default async function Print({ params }: { params: Promise<{ resource: string; id: string }> }) {
+  await requestDataReady(); // erased requests are erased before anything is read; nothing is shown if that fails
   const { resource, id } = await params; if (!['invoices', 'quotations'].includes(resource) || !/^[0-9a-f-]{36}$/.test(id)) notFound();
   const d = await asMember(async (q, m) => {
     if (m.role !== 'shareholder') return null; // prices are owner-only

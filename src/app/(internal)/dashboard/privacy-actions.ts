@@ -17,10 +17,46 @@ const ID = /^[0-9a-f-]{36}$/, D1ID = /^[0-9a-f-]{36}$/i, KEYS = ['request_withou
 const text = (fd: FormData, k: string) => String(fd.get(k) ?? '').trim();
 async function act(fn: (q: Q, m: Member) => Promise<unknown>, ok: string): Promise<State> {
   try { await asMember(async (q, m) => { if (m.role !== 'shareholder') throw { code: '42501' }; await fn(q, m); }); }
-  catch (e) { if ((e as { digest?: string })?.digest?.startsWith('NEXT_')) throw e; return { error: friendly(e) }; }
+  catch (e) { if ((e as { digest?: string })?.digest?.startsWith('NEXT_')) throw e; return { error: explain(e) }; }
   revalidatePath('/dashboard', 'layout'); return { ok };
 }
+/** The database refusing a step (before anything else ran) as the dashboard words it; a D1 rule's own sentence; anything else,
+ * such as a dropped connection or R2 failing after D1 already erased, as unfinished, never as "nothing was changed". */
+function explain(e: unknown) {
+  if (refused(e)) return friendly(e);
+  const m = /D1_ERROR: (.+?)(?::? SQLITE_[A-Z_]+| \(extended|$)/.exec(String((e as Error)?.message ?? e))?.[1]?.trim();
+  if (m) return /CHECK constraint|NOT NULL|FOREIGN KEY/i.test(m) ? 'One of the values is missing or not valid on the website record.' : m.replace(/\.?$/, '.');
+  if (e instanceof Error && /required\.$|^No such request/.test(e.message)) return e.message; // src/lib/erasure.ts checks
+  console.error(e); return UNFINISHED;
+}
+const UNFINISHED = 'The website record could not be finished just now. Nothing is lost: open the Privacy page and use Try again.';
+/** After a failed erase the website record, not the error, says what happened: once its details are erased, any later step
+ * (ledger, files, a log entry) failing leaves the erasure unfinished, never refused; and if every step is done (the failure was
+ * only the answer getting lost), it is erased. The dashboard copy follows at the next sync either way. */
+async function afterErase(r: State, d1Id: string | null): Promise<State> {
+  const db = d1(); if (!r?.error || !d1Id || !db) return r;
+  try {
+    const [x] = await db.all<{ erased: number; n: number | null }>('select e.erased_at is not null erased, u.ledger_pending + u.files_pending n from enquiries e left join erasures_unfinished u on u.id = e.id where e.id = ?', d1Id);
+    if (x?.n) return { error: UNFINISHED }; if (x?.erased) return { ok: 'Personal details erased.' }; return r;
+  } catch { return { error: UNCONFIRMED }; } // the website record cannot be read back: say so, never a bare network error
+}
+const UNCONFIRMED = 'The website record did not answer, so this erasure could not be confirmed. Nothing is lost: open the Privacy page in a minute and use Try again if the request is listed there.';
+/** A request only the dashboard has, after a failed erase: the database says whether the transaction went through (the answer
+ * can be lost after the commit), and only then is the owner told what happened. */
+async function dashboardOnlyOutcome(id: string): Promise<State> {
+  try {
+    const [x] = await asMember((q) => q<{ erased: boolean }>('select erased_at is not null erased from enquiries where id = $1', [id]));
+    if (x?.erased) return { ok: 'Personal details erased.' };
+    return { error: 'Some stored files could not be deleted just now, so the request was not erased. Files already deleted are gone for good; the request and its other files are unchanged. Erase it again in a minute to finish.' };
+  } catch { return { error: 'The erasure could not be confirmed just now. Open the request in a minute: if it is not shown as erased, erase it again.' }; }
+}
 const bad = (): State => ({ error: 'Unknown record.' });
+/** A refusal worded for the owner, shown as it is. */
+const refuse = (message: string) => Object.assign(new Error(message), { code: 'P0001', severity: 'ERROR' });
+/** A refusal: the app's own (a plain `{ code }`, as act() throws for a wrong role) or a Postgres error report (severity and
+ * SQLSTATE) that is not a connection, resource or server failure. */
+const refused = (e: unknown) => { const x = e as { code?: unknown; severity?: unknown }; if (typeof x?.code !== 'string' || !/^[0-9A-Z]{5}$/.test(x.code)) return false;
+  return !(e instanceof Error) || (typeof x.severity === 'string' && !/^(08|40|53|57|58|XX)/.test(x.code)); };
 /** The D1 id of a copied request, when this site has D1. */
 async function source(q: Q, id: string) {
   const [e] = await q<{ source_id: string | null; reference: string }>('select source_id, reference from enquiries where id = $1', [id]);
@@ -33,16 +69,19 @@ export async function approveErasureAction(id: string, _: State, fd: FormData) {
   return act(async (q, m) => { await q('select app.approve_erasure($1, $2)', [id, why]); const s = await source(q, id); if (s.d1) await d1p.approveErasure(s.d1, actor(m), why); }, 'Your approval is recorded.');
 }
 export async function eraseAction(id: string, _: State, __?: FormData) {
-  if (!ID.test(id)) return bad(); let note = 'Personal details erased.';
+  if (!ID.test(id)) return bad(); let note = 'Personal details erased.', d1Id: string | null = null, dropping = false;
   const r = await act(async (q, m) => {
-    const s = await source(q, id), files = await q<{ path: string }>('select path from files where enquiry_id = $1', [id]);
+    const s = await source(q, id), files = await q<{ path: string }>('select path from files where enquiry_id = $1', [id]); d1Id = s.d1;
     await q('select app.erase_request($1)', [id]);
     if (s.d1) { const done = await d1p.eraseRequest(s.d1, actor(m)); if (!done.done) note = 'Personal details erased. Some steps on the website record are unfinished: see the Privacy page.'; return; }
     // A request that only the dashboard has: delete its files, and record the erasure outside the database so a restore cannot undo it.
-    for (const f of files) await drop(f.path);
+    dropping = true; for (const f of files) await drop(f.path);
     const r2 = bindings()?.FILES; if (r2) await d1p.r2Ledger(r2).record({ id, reference: s.reference, erased_at: new Date().toISOString() });
   }, note);
-  return r?.ok ? { ok: note } : r;
+  if (r?.ok) return { ok: note };
+  // A request only the dashboard has: its erasure is undone with the transaction, but some files may already be deleted.
+  if (dropping) return dashboardOnlyOutcome(id);
+  return afterErase(r, d1Id); // d1Id is set only inside act(), once a shareholder is let in
 }
 export async function holdAction(id: string, _: State, fd: FormData) {
   if (!ID.test(id)) return bad(); const kind = text(fd, 'kind'), note = text(fd, 'note'), review = text(fd, 'review_by');
@@ -87,7 +126,7 @@ export async function confirmSettingAction(key: string, seen: string, _: State, 
 }
 
 // Website requests in D1, for when they are not copied to the dashboard. Found by reference; no customer details are shown.
-async function byReference(fd: FormData) { const r = await d1Request(text(fd, 'reference')); if (!r) throw new Error('No website request has that reference.'); return r; }
+async function byReference(fd: FormData) { const r = await d1Request(text(fd, 'reference')); if (!r) throw refuse('No website request has that reference.'); return r; }
 export async function d1ApproveAction(_: State, fd: FormData) {
   if (!d1()) return { error: 'Website requests are only on the live site.' };
   return act(async (_q, m) => { const r = await byReference(fd); await d1p.approveErasure(r.id, actor(m), text(fd, 'reason')); }, 'Your approval is recorded on the website record.');
@@ -95,8 +134,9 @@ export async function d1ApproveAction(_: State, fd: FormData) {
 export async function d1EraseAction(enquiryId: string, _: State, __?: FormData) {
   if (!D1ID.test(enquiryId) || !d1()) return bad(); let note = 'Personal details erased on the website record.';
   // The dashboard copy, if there is one, follows at the next sync (app.apply_erasures).
-  const r = await act(async (_q, m) => { const done = await d1p.eraseRequest(enquiryId, actor(m)); if (!done.done) note = 'Erased. Some steps are unfinished: see below.'; }, note);
-  return r?.ok ? { ok: note } : r;
+  let started = false; // only once act() has let a shareholder in: anyone else gets its refusal, and learns nothing about the record
+  const r = await act(async (_q, m) => { started = true; const done = await d1p.eraseRequest(enquiryId, actor(m)); if (!done.done) note = 'Erased. Some steps are unfinished: see below.'; }, note);
+  return r?.ok ? { ok: note } : started ? afterErase(r, enquiryId) : r;
 }
 export async function d1HoldAction(_: State, fd: FormData) {
   const kind = text(fd, 'kind'); if (!d1() || !KINDS.includes(kind as (typeof KINDS)[number])) return bad();
@@ -108,7 +148,7 @@ export async function d1ReviewHoldAction(holdId: number, _: State, fd: FormData)
 }
 export async function d1AskReleaseAction(holdId: number, _: State, fd: FormData) {
   if (!Number.isSafeInteger(holdId) || !d1()) return bad();
-  return act(async (q) => { if (!(await d1HoldOpen(holdId))) throw new Error('This hold is not open.'); await q("select app.ask_d1('release_hold', $1, null, $2)", [String(holdId), text(fd, 'reason')]); }, 'Release asked. A second shareholder releases it.');
+  return act(async (q) => { if (!(await d1HoldOpen(holdId))) throw refuse('This hold is not open.'); await q("select app.ask_d1('release_hold', $1, null, $2)", [String(holdId), text(fd, 'reason')]); }, 'Release asked. A second shareholder releases it.');
 }
 /** Carries out a step another shareholder asked for: releasing a D1 hold, or recording a processor approval. */
 export async function d1TakeAction(askId: string, _: State, __?: FormData) {
