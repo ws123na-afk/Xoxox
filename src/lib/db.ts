@@ -1,6 +1,7 @@
 import 'server-only';
 import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import { bindings } from './cloudflare';
 
 export type Q = <T = Record<string, unknown>>(sql: string, params?: unknown[]) => Promise<T[]>;
 /** Who a statement runs as. 'system' bypasses row-level security and is used only to store public enquiries. */
@@ -35,10 +36,21 @@ async function local(): Promise<Driver> {
 
 /** Cloudflare Workers may not reuse a connection opened by another request, so each transaction there opens and closes its own. */
 const worker = process.env.OMNEX_HOST === 'cloudflare';
-/** Production: Supabase Postgres through the pooler. The role is switched per transaction, so RLS applies to every query. */
-async function remote(url: string): Promise<Driver> {
+/** On Workers the database is reached through Hyperdrive (binding HYPERDRIVE, var OMNEX_DB=hyperdrive), which checks Supabase's certificate itself (verify-full with the uploaded Supabase root CA). Workers cannot check a private CA directly. */
+export const viaHyperdrive = worker && process.env.OMNEX_DB === 'hyperdrive';
+/** Anywhere else the server certificate is always checked: against DATABASE_CA (Supabase's root certificate, PEM) when set, otherwise against the public roots. */
+const tls = () => (process.env.DATABASE_CA ? { ca: process.env.DATABASE_CA.replace(/\\n/g, '\n'), rejectUnauthorized: true } : ('verify-full' as const));
+/** Production: Supabase Postgres. The role is switched per transaction, so RLS applies to every query. */
+async function remote(url: string | null): Promise<Driver> {
   const { default: postgres } = await import('postgres'); const keep = (v: string) => v;
-  const open = () => postgres(url, { prepare: false, max: worker ? 1 : 5, idle_timeout: 20, ssl: 'require', types: { date: { to: 1082, from: [1082], serialize: keep, parse: keep }, ts: { to: 1184, from: [1184], serialize: keep, parse: (v: string) => new Date(v).toISOString() } } });
+  const types = { date: { to: 1082, from: [1082], serialize: keep, parse: keep }, ts: { to: 1184, from: [1184], serialize: keep, parse: (v: string) => new Date(v).toISOString() } };
+  const open = () => {
+    if (!url) { // Hyperdrive: a fresh local connection per request; Hyperdrive pools and encrypts the link to Supabase
+      const hd = bindings()?.HYPERDRIVE; if (!hd) throw new Error('The HYPERDRIVE binding is missing');
+      return postgres(hd.connectionString, { prepare: false, max: 1, fetch_types: false, idle_timeout: 20, types });
+    }
+    return postgres(url, { prepare: false, max: worker ? 1 : 5, idle_timeout: 20, ssl: tls(), types });
+  };
   const shared = worker ? null : open();
   return { async tx(actor, fn) {
     const sql = shared ?? open();
@@ -50,7 +62,7 @@ async function remote(url: string): Promise<Driver> {
 const g = globalThis as unknown as { __omx?: Promise<Driver> };
 function driver() {
   if (g.__omx) return g.__omx;
-  if (process.env.DATABASE_URL) g.__omx = remote(process.env.DATABASE_URL); else if (isLocal) g.__omx = local(); else throw new Error('DATABASE_URL is not set');
+  if (viaHyperdrive) g.__omx = remote(null); else if (process.env.DATABASE_URL) g.__omx = remote(process.env.DATABASE_URL); else if (isLocal) g.__omx = local(); else throw new Error('DATABASE_URL is not set');
   g.__omx.catch(() => { g.__omx = undefined; }); return g.__omx;
 }
 export async function tx<T>(actor: Actor, fn: (q: Q) => Promise<T>): Promise<T> { return (await driver()).tx(actor, fn); }

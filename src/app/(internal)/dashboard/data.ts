@@ -4,8 +4,8 @@ export const DUE = "coalesce(t.due_date, (select launch_date from settings) + t.
 /** Deadline of a setup item: an exact date, or its day on the 30-day roadmap. */
 export const SETUP_DUE = "coalesce(t.due_date, (select setup_starts from settings) + t.day_to - 1)";
 export const settings = async (q: Q) => (await q<Settings>('select launch_date, setup_starts, spend_threshold from settings'))[0];
-/** Approved and settled entries only, net of VAT. */
-export const pnl = (q: Q, from: string, to: string) => q<{ division: string; income: string; expense: string }>("select division, coalesce(sum(amount) filter (where kind='income'),0)::text income, coalesce(sum(amount) filter (where kind='expense'),0)::text expense from ledger where status in ('approved','settled') and archived_at is null and entry_date between $1 and $2 group by division order by division", [from, to]);
+/** Approved and settled entries, issued invoices net of credit notes, and recorded supplier bills, all before VAT (view pnl_lines in 0011). */
+export const pnl = (q: Q, from: string, to: string) => q<{ division: string; income: string; expense: string }>("select division, coalesce(sum(amount) filter (where kind='income'),0)::text income, coalesce(sum(amount) filter (where kind='expense'),0)::text expense from pnl_lines where entry_date between $1 and $2 group by division order by division", [from, to]);
 export type Item = { d: string; what: string; type: string; href: string };
 /** Every dated item in the company, in one list. */
 export const agenda = (q: Q, from: string, to: string) => q<Item>(`select * from (
@@ -21,4 +21,7 @@ export const agenda = (q: Q, from: string, to: string) => q<Item>(`select * from
   union all select due_date::text, name, 'Project', '/dashboard/projects/'||id from projects where status not in ('delivered','cancelled') and archived_at is null
   union all select expected_on::text, number, 'Delivery expected', '/dashboard/purchase-orders/'||id from purchase_orders where status in ('approved','ordered')
   union all select valid_until::text, number, 'Quotation expires', '/dashboard/quotations/'||id from quotations where status='sent' and archived_at is null
+  union all select ends::text, title, 'Agreement ends', '/dashboard/agreements/'||id from agreement_list where status='signed' and archived_at is null and standing <> 'ended'
+  union all select notice::text, title, 'Notice deadline', '/dashboard/agreements/'||id from agreement_list where status='signed' and archived_at is null and standing <> 'ended'
+  union all select (least(notice, ends) - remind_days)::text, 'Decide on '||title, 'Reminder', '/dashboard/agreements/'||id from agreement_list where status='signed' and archived_at is null and least(notice, ends) >= (now() at time zone 'Asia/Dubai')::date
   union all select held_on::text, title, 'Meeting', '/dashboard/meetings/'||id from meetings) x where d between $1 and $2 order by d, "type"`, [from, to]);

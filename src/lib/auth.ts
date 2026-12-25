@@ -7,11 +7,11 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { createServerClient } from '@supabase/ssr';
 import { SESSION } from './session';
-import { isLocal, LOCAL_USERS, tx, type Q } from './db';
+import { isLocal, LOCAL_USERS, tx, viaHyperdrive, type Q } from './db';
 
 export type Member = { id: string; seat: 'A' | 'B' | 'C' | null; role: 'shareholder' | 'staff'; display_name: string; user: string };
 /** False on a host where the dashboard's sign-in service has not been set up. */
-export const signInReady = isLocal || !!(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY && process.env.DATABASE_URL);
+export const signInReady = isLocal || !!(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY && (process.env.DATABASE_URL || viaHyperdrive));
 const COOKIE = 'omx_local';
 function secret() { const f = path.join(process.cwd(), '.data', 'secret'); if (!existsSync(f)) { mkdirSync(path.dirname(f), { recursive: true }); writeFileSync(f, randomBytes(32).toString('hex'), { mode: 0o600 }); } return readFileSync(f, 'utf8'); }
 const sign = (s: string) => createHmac('sha256', secret()).update(s).digest('hex');

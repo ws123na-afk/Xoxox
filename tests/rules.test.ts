@@ -1,6 +1,8 @@
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+/** Every migration in order, so a new numbered file is tested without editing this list. */
+const MIGRATIONS = readdirSync('supabase/migrations').filter((f) => f.endsWith('.sql')).sort().map((f) => `migrations/${f.slice(0, -4)}`);
 import { PGlite } from '@electric-sql/pglite';
 
 const db = new PGlite(); const uid = { A: '00000000-0000-4000-8000-00000000000a', B: '00000000-0000-4000-8000-00000000000b', C: '00000000-0000-4000-8000-00000000000c', X: '00000000-0000-4000-8000-0000000000ff' };
@@ -12,7 +14,7 @@ async function as<T = Record<string, unknown>>(who: Who, sql: string, p: unknown
 const one = async (w: Who, s: string, p: unknown[] = []) => (await as<{ id: string; status: string }>(w, s, p))[0];
 const fails = (p: Promise<unknown>, re: RegExp) => assert.rejects(p, re);
 before(async () => {
-  for (const f of ['local/00_supabase_shim', 'migrations/0001_core', 'migrations/0002_rules', 'migrations/0003_seats', 'migrations/0004_establishment', 'migrations/0005_controls', 'migrations/0006_search_path']) await db.exec(readFileSync(`supabase/${f}.sql`, 'utf8'));
+  for (const f of ['local/00_supabase_shim', ...MIGRATIONS]) await db.exec(readFileSync(`supabase/${f}.sql`, 'utf8'));
   for (const s of ['A', 'B', 'C', 'X'] as const) { await db.query('insert into auth.users values ($1,$2)', [uid[s], `${s}@test.local`]); await db.query('update public.members set user_id=$1 where seat=$2', [uid[s], s]); }
   await db.exec("insert into public.tasks (code, title, owners, priority, due_day) values ('01','Receive licence','{C}','P0',15),('04','Open account','{C}','P0',15); insert into public.task_dependencies select a.id, b.id from public.tasks a, public.tasks b where a.code='04' and b.code='01'");
 });
@@ -20,7 +22,7 @@ before(async () => {
 test('three seats exist, and the private plan loads when it is present', async () => {
   assert.equal((await as('A', 'select 1 from members')).length, 3);
   if (!existsSync('private/plan.sql')) return; const full = new PGlite();
-  for (const f of ['supabase/local/00_supabase_shim', 'supabase/migrations/0001_core', 'supabase/migrations/0002_rules', 'supabase/migrations/0003_seats', 'supabase/migrations/0004_establishment', 'supabase/migrations/0005_controls', 'supabase/migrations/0006_search_path', 'private/plan']) await full.exec(readFileSync(`${f}.sql`, 'utf8'));
+  for (const f of ['supabase/local/00_supabase_shim', ...MIGRATIONS.map((m) => `supabase/${m}`), 'private/plan']) await full.exec(readFileSync(`${f}.sql`, 'utf8'));
   assert.deepEqual((await full.query('select (select count(*)::int from tasks) t, (select count(*)::int from phases) p')).rows, [{ t: 32, p: 6 }]); await full.close();
 });
 test('every public table has row-level security', async () => { const r = await db.query("select relname from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and relkind='r' and not relrowsecurity"); assert.deepEqual(r.rows, []); });
@@ -144,3 +146,329 @@ test('a staff account cannot read money, files or history, or write', async () =
   try { for (const t of ['ledger', 'contributions', 'files', 'audit_log']) assert.equal((await as('X', `select 1 from ${t}`)).length, 0, t); assert.ok((await as('X', 'select 1 from tasks')).length); await fails(as('X', "insert into customers(name) values('x')"), /row-level security/); } finally { (uid as Record<string, string>).X = me; }
 });
 test('every rule function looks up names in a fixed place', async () => { assert.deepEqual((await db.query("select proname from pg_proc where pronamespace='app'::regnamespace and proconfig is null")).rows, []); });
+test('website requests from D1 are copied once, keep their reference and time, and only by a member', async () => {
+  const r = { id: 'd1-req-1', no: 7, reference: 'OMX-2612-0007-ABC', created_at: '2026-12-20T08:00:00.000Z', kind: 'parts', name: 'Buyer', email: 'b@example.com', part_number: '123' };
+  const f = [{ name: 'plate.jpg', mime: 'image/jpeg', size: 10, path: 'd1-file-1' }];
+  const imp = (w: Who) => as<{ id: string }>(w, 'select app.import_enquiry($1::jsonb, $2::jsonb) id', [JSON.stringify(r), JSON.stringify(f)]);
+  await fails(imp('X'), /not allowed/);
+  const [a] = await imp('B'); const [b] = await imp('C'); assert.equal(a.id, b.id);
+  const e = await one('A', 'select reference, created_at::text t, created_by, source_no from enquiries where id=$1', [a.id]) as unknown as { reference: string; t: string; created_by: string | null; source_no: string };
+  assert.equal(e.reference, r.reference); assert.match(e.t, /^2026-12-20 08:00:00/); assert.equal(e.created_by, null); assert.equal((await as('A', 'select 1 from files where enquiry_id=$1', [a.id])).length, 1);
+  assert.equal((await as<{ n: string }>('A', 'select app.imported_upto()::text n'))[0].n, '7');
+  await as('A', "update enquiries set reference='OMX-FAKE', source_id='x', status='in_progress' where id=$1", [a.id]); const after = await one('A', 'select reference, source_id, status from enquiries where id=$1', [a.id]) as unknown as Record<string, string>;
+  assert.deepEqual([after.reference, after.source_id, after.status], [r.reference, 'd1-req-1', 'in_progress']);
+  await fails(as('A', "insert into enquiries(kind,name,email,source_id,reference) values('parts','x','x@x.x','fake','OMX-1')"), /permission denied/);
+});
+test('a lost authenticator is reset only when a second owner agrees', async () => {
+  const B = (await one('A', "select id from members where seat='B'")).id, A = (await one('A', "select id from members where seat='A'")).id;
+  await fails(as('A', 'insert into mfa_resets(member_id, reason) values($1, $2)', [A, 'my own']), /another owner/);
+  await fails(as('X', 'insert into mfa_resets(member_id, reason) values($1, $2)', [B, 'lost phone']), /row-level security/);
+  const r = await one('A', 'insert into mfa_resets(member_id, reason) values($1, $2) returning id', [B, 'lost phone']);
+  await fails(as('A', 'update mfa_resets set confirmed_by=$2 where id=$1', [r.id, A]), /second owner/);
+  await fails(as('B', 'update mfa_resets set confirmed_by=$2 where id=$1', [r.id, B]), /second owner/);
+  await fails(as('C', 'update mfa_resets set confirmed_by=$2 where id=$1', [r.id, A]), /own name/);
+  await fails(as('C', 'update mfa_resets set done_at=now() where id=$1', [r.id]), /permission denied/);
+  await fails(as('A', 'select app.finish_mfa_reset($1)', [r.id]), /not agreed by you/);
+  const C = (await one('C', "select id from members where seat='C'")).id; await as('C', 'update mfa_resets set confirmed_by=$2 where id=$1', [r.id, C]);
+  assert.equal((await as<{ u: string }>('C', 'select app.mfa_reset_user($1) u', [r.id]))[0].u, uid.B); assert.equal((await as<{ u: string | null }>('A', 'select app.mfa_reset_user($1) u', [r.id]))[0].u, null);
+  assert.equal((await as<{ u: string }>('C', 'select app.finish_mfa_reset($1) u', [r.id]))[0].u, uid.B);
+  await fails(as('C', 'select app.finish_mfa_reset($1)', [r.id]), /not agreed by you/);
+  assert.equal((await as('X', 'select 1 from mfa_resets')).length, 0);
+});
+// --- work log ---
+/** Two staff accounts. Seat X is switched to one of them for each statement, as in the staff test above. */
+const STAFF = { S1: '00000000-0000-4000-8000-0000000000d1', S2: '00000000-0000-4000-8000-0000000000d2' };
+let staffMade: Promise<void> | null = null;
+const makeStaff = () => (staffMade ??= (async () => { for (const [k, id] of Object.entries(STAFF)) { await db.query('insert into auth.users values ($1,$2)', [id, `${k}@test.local`]); await db.query("insert into members(user_id,role,display_name) values($1,'staff',$2)", [id, `Staff ${k}`]); } })());
+async function asStaff<T = Row>(s: keyof typeof STAFF, sql: string, p: unknown[] = []): Promise<T[]> { await makeStaff(); const me = uid.X; (uid as Record<string, string>).X = STAFF[s]; try { return await as<T>('X', sql, p); } finally { (uid as Record<string, string>).X = me; } }
+const DAY = (n: number) => `((now() at time zone 'Asia/Dubai')::date - ${n})`;
+const memberOf = async (user: string) => (await db.query<{ id: string }>('select id from members where user_id=$1', [user])).rows[0].id;
+const logs: Record<string, string> = {};
+test('work log: staff X writes, edits and submits their own log', async () => {
+  const [l] = await asStaff('S1', "insert into work_logs(done, hours, status, reviewed_by) values('Called two suppliers', 7.5, 'reviewed', null) returning *"); logs.S1 = l.id;
+  assert.equal(l.member_id, await memberOf(STAFF.S1)); assert.equal(l.status, 'draft'); assert.equal(l.hours, '7.50');
+  assert.equal((await asStaff('S1', "update work_logs set done='Called two suppliers and one customer', tomorrow='Follow up' where id=$1 returning id", [l.id])).length, 1);
+  assert.equal((await asStaff('S1', "update work_logs set status='submitted' where id=$1 returning status", [l.id]))[0].status, 'submitted');
+  assert.equal((await asStaff('S1', "update work_logs set hours=8 where id=$1 returning id", [l.id])).length, 1, 'submitted stays editable by the author');
+  await fails(asStaff('S1', `insert into work_logs(done, hours, log_date) values('Too long a day', 25, ${DAY(3)})`), /check constraint/);
+});
+test('work log: staff X cannot write a log for someone else or edit another person\'s', async () => {
+  const [l2] = await asStaff('S2', "insert into work_logs(done) values('Stock count') returning *"); logs.S2 = l2.id;
+  await fails(asStaff('S1', `insert into work_logs(member_id, done, log_date) values($1, 'Fake', ${DAY(1)})`, [await memberOf(STAFF.S2)]), /own work log|row-level security/);
+  await fails(asStaff('S1', `insert into work_logs(member_id, done, log_date) values($1, 'Fake', ${DAY(1)})`, [await memberOf(uid.A)]), /own work log|row-level security/);
+  assert.equal((await asStaff('S1', "update work_logs set done='changed by S1' where id=$1 returning id", [l2.id])).length, 0);
+  assert.equal((await asStaff('S1', "update work_logs set member_id=$2 where id=$1 returning member_id", [logs.S1, await memberOf(STAFF.S2)]))[0].member_id, await memberOf(STAFF.S1), 'the author cannot be changed');
+  await fails(as('A', "update work_logs set done='changed by A' where id=$1", [l2.id]), /Only the person who wrote/);
+  assert.equal((await as<Row>('A', 'select done from work_logs where id=$1', [l2.id]))[0].done, 'Stock count');
+});
+test('work log: staff X cannot read other people\'s logs or their comments', async () => {
+  const [la] = await as<Row>('A', "insert into work_logs(done) values('Bank meeting') returning *"); logs.A = la.id;
+  assert.deepEqual((await asStaff('S1', 'select id from work_logs')).map((r) => r.id), [logs.S1]);
+  assert.equal((await as('B', 'select 1 from work_logs')).length, 3, 'shareholders see every log');
+  await as('A', "insert into comments(table_name,row_id,body) values('work_logs',$1,'Which count?')", [logs.S2]);
+  assert.equal((await asStaff('S1', "select 1 from comments where table_name='work_logs'")).length, 0);
+  assert.equal((await asStaff('S2', "select 1 from comments where table_name='work_logs' and row_id=$1", [logs.S2])).length, 1);
+  await fails(asStaff('S1', "insert into comments(table_name,row_id,body) values('work_logs',$1,'x')", [logs.S2]), /row-level security/);
+  await fails(asStaff('S1', "insert into comments(table_name,row_id,body) select 'ledger', id, 'x' from tasks limit 1"), /row-level security/);
+  await asStaff('S1', "insert into comments(table_name,row_id,body) values('work_logs',$1,'Done')", [logs.S1]); assert.equal((await as('B', 'select 1 from comments where row_id=$1', [logs.S1])).length, 1);
+  await fails(as('A', "insert into comments(table_name,row_id,body) values('payroll',$1,'x')", [logs.S1]), /check constraint/);
+});
+test('work log: the author cannot review their own log, and staff cannot review', async () => {
+  await as('A', "update work_logs set status='submitted' where id=$1", [logs.A]);
+  await fails(as('A', "update work_logs set status='reviewed' where id=$1", [logs.A]), /another shareholder/);
+  await fails(asStaff('S1', "update work_logs set status='reviewed' where id=$1", [logs.S1]), /Only a shareholder/);
+  await fails(asStaff('S1', "update work_logs set status='returned', review_note='x' where id=$1", [logs.S1]), /Only a shareholder/);
+  await fails(as('B', "update work_logs set status='reviewed' where id=$1", [logs.S2]), /Only a submitted log/);
+  assert.equal((await as<Row>('B', "update work_logs set status='reviewed' where id=$1 returning reviewed_by", [logs.A]))[0].reviewed_by, await memberOf(uid.B));
+});
+test('work log: returning a log needs a note, and the author can then fix and resubmit it', async () => {
+  await fails(as('B', "update work_logs set status='returned' where id=$1", [logs.S1]), /Say what needs to change/);
+  await fails(as('B', "update work_logs set status='returned', review_note='  ' where id=$1", [logs.S1]), /Say what needs to change/);
+  await fails(as('B', "update work_logs set status='returned', review_note='Add hours', done='rewritten' where id=$1", [logs.S1]), /cannot change what the log says/);
+  await as('B', "update work_logs set status='returned', review_note='Which suppliers?' where id=$1", [logs.S1]);
+  await asStaff('S1', "update work_logs set done='Called Supplier One and Supplier Two', review_note='erased' where id=$1", [logs.S1]);
+  const r = (await asStaff('S1', "update work_logs set status='submitted' where id=$1 returning *", [logs.S1]))[0]; assert.equal(r.status, 'submitted'); assert.equal(r.review_note, 'Which suppliers?');
+});
+test('work log: a reviewed log is locked until another shareholder returns it', async () => {
+  await as('C', "update work_logs set status='reviewed' where id=$1", [logs.S1]);
+  await fails(asStaff('S1', "update work_logs set done='late edit' where id=$1", [logs.S1]), /locked/);
+  await fails(asStaff('S1', "update work_logs set status='draft' where id=$1", [logs.S1]), /locked/);
+  await fails(as('C', "update work_logs set hours=1 where id=$1", [logs.S1]), /locked/);
+  await fails(as('A', "update work_logs set archived_at=now() where id=$1", [logs.S1]), /locked/);
+  await fails(as('A', "update work_logs set status='returned', review_note='Which suppliers?' where id=$1", [logs.S1]), /Say what needs to change/);
+  await as('A', "update work_logs set status='returned', review_note='Hours were 6, please correct' where id=$1", [logs.S1]);
+  await asStaff('S1', "update work_logs set hours=6 where id=$1", [logs.S1]);
+  assert.ok((await as('A', "select 1 from audit_log where table_name='work_logs' and row_id=$1", [logs.S1])).length >= 5, 'every step is in the history');
+});
+test('work log: a future date, a date too far back and a second log for the same day are refused', async () => {
+  await fails(asStaff('S1', `insert into work_logs(done, log_date) values('Tomorrow', ${DAY(-1)})`), /future/);
+  await fails(asStaff('S1', `insert into work_logs(done, log_date) values('Long ago', ${DAY(8)})`), /last 7 days/);
+  await asStaff('S1', `insert into work_logs(done, log_date) values('Last week', ${DAY(7)})`);
+  await fails(asStaff('S1', "insert into work_logs(done) values('Twice today')"), /already have a log/);
+  await fails(asStaff('S2', `update work_logs set log_date=${DAY(-1)} where id=$1`, [logs.S2]), /future/);
+});
+test('work log: staff still cannot read the ledger or write anywhere else', async () => {
+  for (const t of ['ledger', 'contributions', 'files', 'audit_log']) assert.equal((await asStaff('S1', `select 1 from ${t}`)).length, 0, t);
+  await fails(asStaff('S1', "insert into ledger(kind,division,category,description,amount) values('expense','shared','other','x',1)"), /row-level security/);
+  await fails(asStaff('S1', "insert into customers(name) values('x')"), /row-level security/);
+  assert.equal((await asStaff('S1', "update tasks set title='x' returning id")).length, 0);
+  await fails(asStaff('S1', 'delete from work_logs'), /permission denied/);
+});
+// --- agreements ---
+let docs = 0;
+/** The table hides the value from everyone's direct reads, so write with `returning id` as the app does and read back from agreement_list. */
+const ag = async (w: Who, sql: string, p: unknown[] = []) => { const [r] = await as<Row>(w, `${sql} returning id`, p); return (await as<{ j: Row }>(w, 'select to_jsonb(l) j from agreement_list l where id=$1', [r.id]))[0].j; };
+const agreement = async (w: Who, extra = '', cols = '') => { const c = await ins('A', "insert into customers(name) values('Agreement client')"); return ag(w, `insert into agreements(title,kind,customer_id${cols}) values('Supply terms','customer',$1${extra})`, [c.id]); };
+const attach = (w: Who, id: string) => ins(w, "insert into files(name,mime,size,path,folder,agreement_id) values('signed.pdf','application/pdf',10,$2,'commercial',$1)", [id, `agreement-${++docs}`]);
+const signedAgreement = async (renewal: string, starts: string, term = 12) => { const a = await agreement('A', `,'${renewal}','${starts}',${term},30`, ',renewal,starts_on,term_months,notice_days'); await attach('A', a.id); await as('A', "update agreements set status='in_review' where id=$1", [a.id]); await as('B', "update agreements set status='signed' where id=$1", [a.id]); return a.id; };
+test('agreements: end date and notice deadline are worked out from the term and cannot drift', async () => {
+  const a = await agreement('A', ",'2027-01-01',12,'2031-05-05',60", ',starts_on,term_months,ends_on,notice_days'); assert.deepEqual([a.ends_on, a.notice_by, a.party, a.status], ['2027-12-31', '2027-11-01', 'customer', 'draft']);
+  const b = await ag('A', "update agreements set term_months=24, ends_on='2020-01-01' where id=$1", [a.id]); assert.deepEqual([b.ends_on, b.notice_by], ['2028-12-31', '2028-11-01']);
+  const c = await ag('A', 'update agreements set term_months=null, ends_on=$2, notice_days=10 where id=$1', [a.id, '2027-06-30']); assert.deepEqual([c.ends_on, c.notice_by], ['2027-06-30', '2027-06-20']);
+  await fails(as('A', "update agreements set renewal='auto_renew' where id=$1", [a.id]), /needs its term/); await fails(as('A', "update agreements set renewal='evergreen', term_months=12 where id=$1", [a.id]), /has no term/);
+  await fails(as('A', "update agreements set party_name='Also them' where id=$1", [a.id]), /one counterparty/); await fails(as('A', "update agreements set term_months=6, starts_on=null where id=$1", [a.id]), /start date/);
+});
+test('agreements: signing needs the signed document, both dates and a shareholder who did not prepare it', async () => {
+  const a = await agreement('A', ",'2027-01-01',12", ',starts_on,term_months'); await fails(as('A', "update agreements set status='signed' where id=$1", [a.id]), /draft to review/);
+  await as('A', "update agreements set status='in_review' where id=$1", [a.id]); await fails(as('B', "update agreements set status='signed' where id=$1", [a.id]), /signed document first/);
+  await attach('B', a.id); await fails(as('B', "update agreements set status='signed' where id=$1", [a.id]), /another shareholder/);
+  await fails(as('C', "update agreements set status='signed', terms='changed while signing' where id=$1", [a.id]), /another shareholder/);
+  const nodate = await agreement('A'); await attach('A', nodate.id); await as('A', "update agreements set status='in_review' where id=$1", [nodate.id]); await fails(as('B', "update agreements set status='signed' where id=$1", [nodate.id]), /start date/);
+  const s = await ag('C', "update agreements set status='signed' where id=$1", [a.id]); const c = (await as<Row>('C', "select id from members where seat='C'"))[0]; assert.deepEqual([s.status, s.signed_by], ['signed', c.id]);
+  assert.equal((await as('A', "select 1 from audit_log where row_id=$1 and changes ? 'document'", [a.id])).length, 1);
+});
+test('agreements: a signed agreement and its documents are locked', async () => {
+  const id = await signedAgreement('fixed', '2027-01-01'); await as('A', "update agreements set ends_on='2040-01-01' where id=$1", [id]); assert.equal((await as<Row>('A', 'select ends_on::text e from agreements where id=$1', [id]))[0].e, '2027-12-31'); const f = (await as<Row>('A', 'select id from files where agreement_id=$1', [id]))[0];
+  for (const set of ["terms='new'", 'value=1', 'notice_days=5', 'term_months=36', "starts_on='2027-02-01'", "renewal='evergreen', term_months=null", 'archived_at=now()']) await fails(as('A', `update agreements set ${set} where id=$1`, [id]), /cannot be changed|stays on record/);
+  await as('A', 'update agreements set remind_days=60 where id=$1', [id]); await fails(as('A', "update agreements set status='draft' where id=$1", [id]), /moves from draft/);
+  await fails(as('A', 'update files set agreement_id=null where id=$1', [f.id]), /stays with the agreement/); await fails(as('A', 'update files set archived_at=now() where id=$1', [f.id]), /stays on record/);
+});
+test('agreements: terminating needs a reason and is final', async () => {
+  const id = await signedAgreement('fixed', '2027-01-01'); await fails(as('A', "update agreements set status='terminated' where id=$1", [id]), /why the agreement ends/);
+  await as('A', "update agreements set terminated_reason='Customer closed its fleet' where id=$1", [id]); const t = await ag('A', "update agreements set status='terminated' where id=$1", [id]); assert.equal(t.status, 'terminated'); assert.ok(t.terminated_on);
+  for (const set of ["terminated_reason='other'", "status='signed'", 'remind_days=5', "terms='x'"]) await fails(as('B', `update agreements set ${set} where id=$1`, [id]), /final/);
+  await fails(attach('A', id), /has ended/); const d = await agreement('A'); await fails(as('A', "update agreements set terminated_reason='x' where id=$1", [d.id]), /only on a signed/);
+});
+test('agreements: staff see agreements but never their value', async () => {
+  const a = await agreement('A', ',125000', ',value'); await db.query("insert into auth.users values ('00000000-0000-4000-8000-0000000000ee','staff@test.local') on conflict do nothing"); await db.query("insert into members(user_id,role,display_name) values('00000000-0000-4000-8000-0000000000ee','staff','Staff') on conflict do nothing");
+  assert.equal((await as<Row>('B', 'select value from agreement_list where id=$1', [a.id]))[0].value, '125000.00'); const me = uid.X; (uid as Record<string, string>).X = '00000000-0000-4000-8000-0000000000ee';
+  try {
+    await fails(as('X', 'select value from agreements'), /permission denied/); await fails(as('X', 'select * from agreements'), /permission denied/);
+    const r = await as<Row>('X', 'select title, value from agreement_list where id=$1', [a.id]); assert.equal(r[0].title, 'Supply terms'); assert.equal(r[0].value, null); assert.equal((await as<Row>('X', 'select app.agreement_value($1) v', [a.id]))[0].v, null);
+    await fails(as('X', "insert into agreements(title,kind,party_name) values('x','nda','y')"), /row-level security/); assert.equal((await as('X', 'update agreements set value=1 where id=$1 returning id', [a.id])).length, 0);
+  } finally { (uid as Record<string, string>).X = me; }
+});
+test('agreements: an automatic renewal rolls forward in the list instead of being edited by hand', async () => {
+  const end = async (renewal: string, on: string) => (await as<Row>('A', "select app.agreement_period_end('2024-03-15', 12, '2025-03-14', $1, $2)::text e", [renewal, on]))[0].e;
+  assert.equal(await end('auto_renew', '2026-12-25'), '2027-03-14'); assert.equal(await end('auto_renew', '2027-03-14'), '2027-03-14'); assert.equal(await end('auto_renew', '2027-03-15'), '2028-03-14'); assert.equal(await end('fixed', '2026-12-25'), '2025-03-14');
+  const auto = await signedAgreement('auto_renew', '2020-01-01'), fixed = await signedAgreement('fixed', '2020-01-01');
+  const row = async (id: string) => (await as<Row>('A', "select ends_on::text stored, ends::text ends, notice::text notice, standing, (ends >= (now() at time zone 'Asia/Dubai')::date) future from agreement_list where id=$1", [id]))[0];
+  const a = await row(auto), f = await row(fixed); assert.equal(a.stored, '2020-12-31'); assert.equal(f.ends, '2020-12-31'); assert.equal(f.standing, 'ended');
+  assert.equal(a.future, true); assert.match(a.ends, /-12-31$/); assert.notEqual(a.standing, 'ended'); assert.equal(Date.parse(a.ends) - Date.parse(a.notice), 30 * 864e5);
+});
+// --- inventory and margins (0009) ---
+const S = 'S' as Who; const INV_STAFF = '00000000-0000-4000-8000-0000000000dd'; (uid as Record<string, string>).S = INV_STAFF;
+const part = async (sku: string) => (await as<Row>('B', `insert into products(sku,name,manufacturer,grade,category,oem_number,cost,price) values('${sku}','Part ${sku}','T','OEM','filters','N-${sku}',5,20) returning id`))[0].id;
+const move = (w: Who, product: string, kind: string, qty: number, extra: Record<string, unknown> = {}) => { const k = Object.keys(extra); return as<Row>(w, `insert into stock_movements(product_id,kind,quantity${k.map((x) => `,${x}`).join('')}) values($1,$2,$3${k.map((_, i) => `,$${i + 4}`).join('')}) returning id, quantity, stock_after`, [product, kind, qty, ...Object.values(extra)]).then((r) => r[0]); };
+const stock = async (id: string) => (await as<Row>('A', 'select stock::text, avg_cost::text from products_read where id=$1', [id]))[0];
+const quote = async (n: string, cost: number, price: number) => (await as<Row>('A', `insert into quotations(number,description,landed_cost,price,valid_until,status) values('${n}','x',${cost},${price},'2099-01-01','sent') returning id, status`))[0];
+test('stock never goes below zero, and stock is moved only by the ledger', async () => {
+  const p = await part('INV1'); await move('A', p, 'receipt', 5, { unit_cost: 10 });
+  await fails(move('A', p, 'issue', 6), /Only 5 in stock/); await move('A', p, 'issue', 5); assert.equal((await stock(p)).stock, '0');
+  await fails(move('A', p, 'adjustment', 1, { reason: 'damaged' }), /Only 0 in stock/);
+  await fails(as('A', 'update products set stock=99 where id=$1', [p]), /permission denied/); await fails(as('A', 'update products set avg_cost=1 where id=$1', [p]), /permission denied/);
+  await fails(as('B', "insert into products(sku,name,manufacturer,grade,category,oem_number,stock) values('INV9','x','T','OEM','f','N9',50)"), /permission denied/);
+});
+test('a receipt needs a unit cost, and a purchase order that was approved', async () => {
+  const p = await part('INV2'); await fails(move('A', p, 'receipt', 3), /needs the unit cost/);
+  const o = await order(await supplier(), 'INV-PO1'); await fails(move('A', p, 'receipt', 3, { unit_cost: 4, purchase_order_id: o.id }), /approved, ordered or received/);
+  await as('A', "update purchase_orders set status='approved' where id=$1", [o.id]); const m = await move('A', p, 'receipt', 3, { unit_cost: 4, purchase_order_id: o.id }); assert.equal(m.stock_after, 3);
+  await fails(move('X', p, 'receipt', 1, { unit_cost: 1 }), /row-level security/);
+});
+test('an adjustment needs a reason, and the reason sets the direction', async () => {
+  const p = await part('INV3'); await fails(move('A', p, 'adjustment', 2), /needs a reason/); await fails(move('A', p, 'adjustment', 2, { reason: 'made_up' }), /reason from the list/);
+  assert.equal((await move('A', p, 'adjustment', 2, { reason: 'found' })).quantity, 2); assert.equal((await move('A', p, 'adjustment', 1, { reason: 'damaged' })).quantity, -1); assert.equal((await stock(p)).stock, '1');
+});
+test('movements cannot be edited or deleted, only reversed once', async () => {
+  const p = await part('INV4'); const m = await move('A', p, 'receipt', 4, { unit_cost: 2 });
+  await fails(as('A', 'update stock_movements set quantity=40 where id=$1', [m.id]), /permission denied/); await fails(as('A', 'delete from stock_movements where id=$1', [m.id]), /permission denied/);
+  await fails(db.query('update public.stock_movements set quantity=40 where id=$1', [m.id]), /cannot be changed/); await fails(db.query('delete from public.stock_movements where id=$1', [m.id]), /cannot be changed/);
+  const rev = (note: string) => as<Row>('B', 'insert into stock_movements(product_id,kind,quantity,reverses_id,note) select product_id,kind,1,id,$2 from stock_movements where id=$1 returning quantity', [m.id, note]);
+  await fails(rev(''), /Say why/); assert.equal((await rev('Typed twice'))[0].quantity, -4); assert.equal((await stock(p)).stock, '0'); await fails(rev('Again'), /already been reversed/);
+});
+test('average cost is weighted over two receipts and kept by issues', async () => {
+  const p = await part('INV5'); await move('A', p, 'receipt', 10, { unit_cost: 5 }); await move('A', p, 'receipt', 10, { unit_cost: 8 }); assert.deepEqual(await stock(p), { stock: '20', avg_cost: '6.5000' });
+  const out = await move('A', p, 'issue', 4); assert.equal((await as<Row>('A', 'select unit_cost from stock_movements_read where id=$1', [out.id]))[0].unit_cost, '6.5000'); assert.deepEqual(await stock(p), { stock: '16', avg_cost: '6.5000' });
+  await move('A', p, 'receipt', 4, { unit_cost: 14.5 }); assert.equal((await stock(p)).avg_cost, '8.1000'); // (16 x 6.5 + 4 x 14.5) / 20
+});
+test('staff cannot read cost, price, margins or movement costs', async () => {
+  await db.query("insert into auth.users values ($1,'staff2@test.local')", [INV_STAFF]); await db.query("insert into members(user_id,role,display_name) values($1,'staff','Staff two')", [INV_STAFF]);
+  const p = await part('INV6'); await move('A', p, 'receipt', 2, { unit_cost: 3 }); const q = await quote('INV-Q0', 50, 100); await as('A', "insert into cost_lines(quotation_id,kind,amount) values($1,'goods',40)", [q.id]);
+  for (const s of ['select cost from products', 'select price from products', 'select avg_cost from products', 'select * from products', 'select landed_cost from quotations', 'select price from quotations', 'select unit_cost from stock_movements']) await fails(as(S, s), /permission denied/);
+  assert.ok((await as(S, 'select stock from products')).length); assert.ok((await as(S, 'select number from quotations')).length); assert.equal((await as<Row>(S, 'select count(*)::int n from quotations'))[0].n, (await as<Row>('A', 'select count(*)::int n from quotations'))[0].n);
+  const r = (await as<Row>(S, 'select * from products_read where id=$1', [p]))[0]; assert.equal(r.stock, 2); assert.deepEqual([r.cost, r.price, r.avg_cost, r.stock_value], [null, null, null, null]);
+  const qr = (await as<Row>(S, 'select * from quotations_read where id=$1', [q.id]))[0]; assert.deepEqual([qr.landed_cost, qr.price, qr.profit, qr.margin_pct, qr.markup_pct], [null, null, null, null, null]);
+  assert.ok((await as<Row>(S, 'select unit_cost from stock_movements_read')).every((m) => m.unit_cost === null));
+  for (const t of ['cost_lines', 'product_margins', 'margin_summary']) assert.equal((await as(S, `select 1 from ${t}`)).length, 0, t);
+  assert.equal((await as<Row>('A', 'select cost from products_read where id=$1', [p]))[0].cost, '5.00'); assert.equal((await as('A', 'select 1 from margin_summary')).length, 1);
+});
+test('landed cost follows the cost lines once a quotation has any', async () => {
+  const q = (await as<Row>('A', "insert into quotations(number,description,landed_cost,price,valid_until) values('INV-Q1','x',500,1000,'2099-01-01') returning id"))[0];
+  const lc = async () => (await as<Row>('A', 'select landed_cost from quotations_read where id=$1', [q.id]))[0].landed_cost; assert.equal(await lc(), '500.00');
+  await as('A', "insert into cost_lines(quotation_id,kind,amount) values($1,'goods',100)", [q.id]); const usd = (await as<Row>('B', "insert into cost_lines(quotation_id,kind,amount,currency,fx_rate) values($1,'freight',50,'USD',3.6725) returning id", [q.id]))[0];
+  assert.equal(await lc(), '283.63'); await as('A', 'update quotations set landed_cost=1 where id=$1', [q.id]); assert.equal(await lc(), '283.63');
+  await fails(as('A', "insert into cost_lines(quotation_id,kind,amount,fx_rate) values($1,'duty',5,2)", [q.id]), /check constraint/);
+  await as('A', 'update cost_lines set archived_at=now() where id=$1', [usd.id]); assert.equal(await lc(), '100.00');
+  assert.equal((await as<Row>('A', 'select margin_pct::text m, markup_pct::text k from quotations_read where id=$1', [q.id]))[0].k, '900.0');
+});
+test('a quotation below the minimum margin cannot be sent without an approved decision, and a sent one is frozen', async () => {
+  const q = await quote('INV-Q2', 90, 100); assert.equal(q.status, 'draft');
+  await as('A', 'update settings set min_margin=20'); await fails(as('A', "update quotations set status='sent' where id=$1", [q.id]), /below the agreed minimum of 20/);
+  await fails(as('A', "update quotations set status='accepted' where id=$1", [q.id]), /Send the quotation/);
+  const open = await ins('C', "insert into decisions(title,detail,category) values('Thin','x','major_contract')"); await as('A', 'update quotations set decision_id=$2 where id=$1', [q.id, open.id]); await fails(as('A', "update quotations set status='sent' where id=$1", [q.id]), /below the agreed minimum/);
+  const d = await passed('major_contract', 0); await as('A', 'update quotations set decision_id=$2 where id=$1', [q.id, d]); await as('A', "update quotations set status='sent' where id=$1", [q.id]);
+  await fails(as('A', 'update quotations set price=200 where id=$1', [q.id]), /frozen/); await fails(as('B', 'update quotations set landed_cost=1 where id=$1', [q.id]), /frozen/); await fails(as('A', 'update quotations set decision_id=null where id=$1', [q.id]), /frozen/);
+  await fails(as('A', "insert into cost_lines(quotation_id,kind,amount) values($1,'freight',1)", [q.id]), /frozen/); await fails(as('A', "update quotations set status='draft' where id=$1", [q.id]), /cannot go back to draft/);
+  await as('A', "update quotations set warranty='12 months' where id=$1", [q.id]); await as('A', "update quotations set status='accepted' where id=$1", [q.id]);
+  const ok = await quote('INV-Q3', 50, 100); await as('A', "update quotations set status='sent' where id=$1", [ok.id]);
+  const s = (await as<Row>('A', 'select won, margin_pct::text, markup_pct::text from margin_summary'))[0]; assert.ok(Number(s.won) >= 1); await as('A', 'update settings set min_margin=null');
+});
+test('the public catalogue still shows no cost, price or stock', async () => {
+  const r = await as<Row>('anon', 'select * from catalogue'); assert.ok(r.length); for (const k of ['cost', 'price', 'stock', 'avg_cost', 'reorder_level']) assert.ok(r.every((x) => !(k in x)), k);
+  for (const t of ['products_read', 'quotations_read', 'stock_movements_read', 'cost_lines', 'stock_movements', 'margin_summary', 'product_margins']) await fails(as('anon', `select 1 from ${t}`), /permission denied/);
+});
+
+// --- sales orders, invoices and payments (0011) ---
+const yr = String(new Date().getFullYear());
+const customer = async () => (await ins('A', "insert into customers(name,address) values('Buyer LLC','Ajman')")).id;
+const salesQuote = async (status: string, price = 1000) => { const c = await customer(); const [q] = await as<Row>('A', `insert into quotations(number,customer_id,description,landed_cost,price,valid_until) values('Q-'||gen_random_uuid(),$1,'Pumps',100,${price},current_date+30) returning id, customer_id`, [c]); for (const st of status === 'draft' ? [] : status === 'sent' ? ['sent'] : ['sent', status]) await as('A', `update quotations set status='${st}' where id=$1`, [q.id]); return q; };
+const draft = (sub: string, rate = 5, extra = '', p: unknown[] = []) => ins('A', `insert into invoices(customer_id,division,description,subtotal,vat_rate${extra ? `,${extra}` : ''}) values((select id from customers limit 1),'automotive','Pumps',${sub},${rate}${p.length ? `,${p.map((_, i) => `$${i + 1}`).join(',')}` : ''})`, p);
+const issue = async (w: Who, id: string) => { await as(w, "update invoices set status='issued' where id=$1", [id]); return one(w, 'select * from invoices where id=$1', [id]) as unknown as Promise<Row>; };
+const inv = (id: string) => one('A', 'select * from invoices where id=$1', [id]) as unknown as Promise<Row>;
+const pay = (w: Who, col: string, id: string, amount: string, ref = 'TT 1') => ins(w, `insert into payments(${col},amount,paid_on,method,reference) values($1,${amount},current_date,'bank_transfer',$2)`, [id, ref]);
+
+test('a sales order is made only from an accepted quotation, once, and keeps its amount', async () => {
+  const d = await salesQuote('sent'); await fails(as('A', 'insert into sales_orders(quotation_id) values($1)', [d.id]), /accepted quotation/);
+  const q = await salesQuote('accepted', 2000); const so = await ins('A', "insert into sales_orders(quotation_id,amount,number) values($1,1,null)", [q.id]);
+  assert.match(so.number, new RegExp(`^SO-${yr}-\\d{4}$`)); assert.equal(so.amount, '2000.00'); assert.equal(so.status, 'open'); assert.equal(so.customer_id, q.customer_id);
+  await fails(as('A', 'insert into sales_orders(quotation_id) values($1)', [q.id]), /already has a sales order/);
+  await fails(as('A', 'update sales_orders set amount=1 where id=$1', [so.id]), /keeps the customer/); await fails(as('A', "update sales_orders set status='invoiced' where id=$1", [so.id]), /follow the shipments/);
+  await fails(as('A', "insert into sales_orders(quotation_id,number) values($1,'SO-1')", [(await salesQuote('accepted')).id]), /issued by the system/);
+});
+test('an order cannot be cancelled once a shipment exists, and shipments move forward only', async () => {
+  const free = await ins('A', 'insert into sales_orders(quotation_id) values($1)', [(await salesQuote('accepted')).id]); await as('B', "update sales_orders set status='cancelled' where id=$1", [free.id]);
+  await fails(as('A', 'insert into shipments(sales_order_id) values($1)', [free.id]), /cancelled or closed/);
+  const so = await ins('A', 'insert into sales_orders(quotation_id) values($1)', [(await salesQuote('accepted')).id]); const s1 = await ins('A', "insert into shipments(sales_order_id,carrier,tracking,status) values($1,'Road','AWB1','delivered')", [so.id]);
+  assert.equal(s1.status, 'preparing'); await fails(as('A', "update sales_orders set status='cancelled' where id=$1", [so.id]), /shipment exists/);
+  await fails(as('A', "update shipments set status='delivered' where id=$1", [s1.id]), /forward only/); await as('A', "update shipments set status='shipped' where id=$1", [s1.id]);
+  const st = async () => (await one('A', 'select status from sales_orders where id=$1', [so.id])).status; assert.equal(await st(), 'partly_shipped');
+  await fails(as('A', "update shipments set status='preparing' where id=$1", [s1.id]), /forward only/); assert.ok((await one('A', 'select shipped_on from shipments where id=$1', [s1.id]) as unknown as Row).shipped_on);
+  const s2 = await ins('A', "insert into shipments(sales_order_id,complete) values($1,true)", [so.id]); await as('A', "update shipments set status='shipped' where id=$1", [s2.id]); assert.equal(await st(), 'shipped');
+  const i = await ins('A', "insert into invoices(sales_order_id,division,description,subtotal) values($1,'automotive','Pumps',1000)", [so.id]); await fails(issue('A', (await ins('A', "insert into invoices(sales_order_id,division,description,subtotal) values($1,'automotive','More',1)", [so.id])).id).then(() => issue('A', i.id)), /more than is left/);
+});
+test('invoice numbers are issued in sequence by the database and cannot be typed', async () => {
+  await fails(as('A', "insert into invoices(number,customer_id,division,description,subtotal) values('INV-1',(select id from customers limit 1),'shared','x',10)"), /issued by the system/);
+  const a = await draft('10'), b = await draft('20'); assert.equal(a.number, null); assert.equal(a.status, 'draft');
+  const n1 = (await issue('A', a.id)).number, n2 = (await issue('B', b.id)).number; assert.match(n1, new RegExp(`^INV-${yr}-\\d{4}$`)); assert.equal(+n2.slice(-4), +n1.slice(-4) + 1);
+  await fails(as('A', "update invoices set number='INV-9' where id=$1", [a.id]), /cannot be changed/); await fails(as('A', "select app.next_number('INV', current_date)"), /issued by the system/);
+});
+test('VAT is worked out in the database to the nearest fils', async () => {
+  for (const [sub, rate, vat, total] of [['10.10', 5, '0.51', '10.61'], ['9.99', 5, '0.50', '10.49'], ['33.33', 5, '1.67', '35.00'], ['250', 0, '0.00', '250.00']] as const) { const r = await draft(sub, rate); assert.deepEqual([r.vat, r.total], [vat, total], sub); }
+  const r = await draft('100'); await as('A', 'update invoices set vat=0, total=1 where id=$1', [r.id]); assert.deepEqual([(await inv(r.id)).vat, (await inv(r.id)).total], ['5.00', '105.00']);
+});
+test('an issued invoice is locked and is voided only with a reason and before any payment', async () => {
+  const i = await issue('A', (await draft('100')).id); await fails(as('A', 'update invoices set subtotal=1 where id=$1', [i.id]), /cannot be changed/); await fails(as('A', "update invoices set paid_amount=105, status='paid' where id=$1", [i.id]), /Partly paid and paid follow/);
+  const p = await pay('B', 'invoice_id', i.id, '5'); await fails(as('A', "update invoices set status='void', void_reason='typo' where id=$1", [i.id]), /has payments/);
+  await fails(as('A', "update payments set status='void' where id=$1", [p.id]), /Say why/); await as('A', "update payments set status='void', void_reason='wrong invoice' where id=$1", [p.id]);
+  await fails(as('A', "update invoices set status='void' where id=$1", [i.id]), /Say why/); await as('A', "update invoices set status='void', void_reason='typo' where id=$1", [i.id]); assert.equal((await inv(i.id)).status, 'void');
+  await fails(as('A', "update invoices set status='issued' where id=$1", [i.id]), /stays void/); await fails(as('A', "update invoices set status='void', void_reason='x' where id=$1", [(await draft('1')).id]), /Archive it/);
+});
+test('payments cannot exceed the balance, move the status, and a void payment restores the balance', async () => {
+  const i = await issue('A', (await draft('100')).id); assert.equal(i.total, '105.00');
+  await fails(pay('A', 'invoice_id', i.id, '0'), /check constraint/); await fails(pay('A', 'invoice_id', i.id, '105.01'), /more than the balance due \(AED 105.00\)/);
+  await fails(pay('A', 'invoice_id', i.id, '10', 'AE07 0331 2345 6789 0123 456'), /bank account or card/);
+  const p1 = await pay('A', 'invoice_id', i.id, '50'); assert.equal(p1.status, 'recorded'); assert.match(p1.number, new RegExp(`^RCPT-${yr}-`)); assert.equal((await inv(i.id)).status, 'partly_paid');
+  await fails(pay('B', 'invoice_id', i.id, '55.01'), /more than the balance due \(AED 55.00\)/); const p2 = await pay('B', 'invoice_id', i.id, '55'); assert.equal((await inv(i.id)).status, 'paid');
+  await fails(pay('A', 'invoice_id', i.id, '0.01'), /not fully paid/);
+  await as('C', "update payments set status='void', void_reason='bounced cheque' where id=$1", [p2.id]); const after = await inv(i.id); assert.deepEqual([after.status, after.paid_amount], ['partly_paid', '50.00']);
+  await fails(as('A', 'update payments set amount=1 where id=$1', [p1.id]), /cannot be changed/); await fails(as('A', 'delete from payments where id=$1', [p1.id]), /permission denied/);
+  await fails(as('A', "update payments set status='recorded' where id=$1", [p2.id]), /already closed|cannot go back/);
+});
+test('a payment out is recorded by one shareholder and approved by another', async () => {
+  const s = await supplier(); const b = await ins('B', "insert into bills(supplier_id,supplier_ref,division,description,subtotal,bill_date) values($1,'SUP-77','automotive','Seals',200,current_date)", [s]);
+  await fails(as('B', 'insert into payments(bill_id,amount,paid_on,method) values($1,10,current_date,$2)', [b.id, 'cash']), /recorded supplier bill/);
+  await as('B', "update bills set status='issued' where id=$1", [b.id]); const bill = await one('B', 'select * from bills where id=$1', [b.id]) as unknown as Row; assert.match(bill.number, new RegExp(`^BILL-${yr}-`)); assert.equal(bill.total, '210.00');
+  const p = await pay('B', 'bill_id', b.id, '200'); assert.deepEqual([p.direction, p.status], ['out', 'submitted']); assert.equal((await one('B', 'select status from bills where id=$1', [b.id])).status, 'issued');
+  await fails(pay('C', 'bill_id', b.id, '10.01'), /more than the balance due \(AED 10.00\)/);
+  await fails(as('B', "update payments set status='approved' where id=$1", [p.id]), /another shareholder/); await as('C', "update payments set status='approved' where id=$1", [p.id]);
+  assert.deepEqual(Object.values(await one('B', 'select status, paid_amount from bills where id=$1', [b.id])), ['partly_paid', '200.00']);
+  const p2 = await pay('C', 'bill_id', b.id, '10'); await as('A', "update payments set status='approved' where id=$1", [p2.id]); assert.equal((await one('B', 'select status from bills where id=$1', [b.id])).status, 'paid');
+  const [{ lim }] = await as<{ lim: string | null }>('A', 'select spend_threshold::text lim from settings'); if (lim) {
+    const big = await ins('B', `insert into bills(supplier_id,supplier_ref,division,description,subtotal,vat_rate,bill_date) values($1,'SUP-78','shared','Big',${+lim + 1},0,current_date)`, [s]); await as('B', "update bills set status='issued' where id=$1", [big.id]);
+    const bp = await pay('B', 'bill_id', big.id, String(+lim + 1)); await fails(as('C', "update payments set status='approved' where id=$1", [bp.id]), /agreed limit/);
+  }
+});
+test('a credit note cannot be more than what is left on the invoice', async () => {
+  const i = await issue('A', (await draft('100')).id); await pay('A', 'invoice_id', i.id, '5');
+  await fails(draft('1', 5, 'kind,credits_invoice_id', ['credit_note', (await draft('3')).id]), /Choose one that has been issued/);
+  const big = await draft('100', 5, 'kind,credits_invoice_id', ['credit_note', i.id]); await fails(issue('A', big.id), /more than what is left on the invoice \(AED 100.00\)/);
+  const cn = await issue('A', (await draft('50', 0, 'kind,credits_invoice_id', ['credit_note', i.id])).id); assert.match(cn.number, new RegExp(`^CN-${yr}-`)); assert.equal(cn.total, '52.50');
+  const after = await inv(i.id); assert.deepEqual([after.credited_amount, after.status], ['52.50', 'partly_paid']); await fails(pay('A', 'invoice_id', i.id, '47.51'), /AED 47.50/);
+  await fails(as('A', "update invoices set status='void', void_reason='x' where id=$1", [i.id]), /has payments|credit note/);
+});
+test('a tax invoice needs the company TRN when the company is VAT registered', async () => {
+  try {
+    await as('A', 'update settings set vat_registered=true, company_trn=null'); await fails(issue('A', (await draft('10')).id), /TRN is missing/);
+    await fails(as('A', "update settings set company_trn='12345'"), /check constraint/); await as('A', "update settings set company_trn='100000000000003', company_address='Ajman Free Zone'");
+    const i = await issue('A', (await draft('10')).id); const c = await one('A', 'select name from customers where id=$1', [i.customer_id]) as unknown as Row; assert.deepEqual([i.seller_trn, i.seller_address, i.buyer_name], ['100000000000003', 'Ajman Free Zone', c.name]); assert.equal(i.seller_vat_registered, true as unknown as string);
+    await as('A', 'update settings set vat_registered=false'); await fails(issue('A', (await draft('10')).id), /not registered for VAT/); await issue('A', (await draft('10', 0)).id);
+  } finally { await as('A', 'update settings set vat_registered=null, company_trn=null, company_address=null'); }
+});
+test('staff cannot read sales orders, invoices, bills, payments or the ageing', async () => {
+  const staff = '00000000-0000-4000-8000-0000000000ec'; await db.query("insert into auth.users values ($1,'staff3@test.local')", [staff]); await db.query("insert into members(user_id,role,display_name) values($1,'staff','Staff three')", [staff]);
+  const me = uid.X; (uid as Record<string, string>).X = staff;
+  try {
+    for (const t of ['sales_orders', 'invoices', 'bills', 'payments', 'ageing', 'pnl_lines']) { assert.ok((await as('A', `select 1 from ${t}`)).length, `owners see ${t}`); assert.equal((await as('X', `select 1 from ${t}`)).length, 0, t); }
+    assert.ok((await as('X', 'select number from shipments')).length); await fails(as('X', "insert into payments(invoice_id,amount,paid_on,method) values((select id from invoices limit 1),1,current_date,'cash')"), /row-level security|not fully paid/);
+  } finally { (uid as Record<string, string>).X = me; }
+});
