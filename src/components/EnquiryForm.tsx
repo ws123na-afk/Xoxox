@@ -23,10 +23,10 @@ const L = {
   kind: T('What is this about?', 'ما موضوع الطلب؟'), name: T('Your name', 'الاسم'), email: T('Email', 'البريد الإلكتروني'), company: T('Company', 'الشركة'), phone: T('Phone or WhatsApp', 'الهاتف أو واتساب'), country: T('Country', 'الدولة'),
   category: T('Category', 'الفئة'), any: T('Not sure', 'غير متأكد'), make: T('Make', 'الماركة'), model: T('Model', 'الموديل'), pn: T('Part number', 'رقم القطعة'), vin: T('VIN or machine serial', 'رقم الهيكل أو التسلسلي'), qty: T('Quantity', 'الكمية'),
   msg: T('Details', 'التفاصيل'), files: T('Photos or documents', 'صور أو مستندات'), fh: T('Up to 5 files, 10 MB in total. JPG, PNG, WebP or PDF.', 'حتى 5 ملفات بحجم إجمالي 10 ميغابايت. JPG أو PNG أو WebP أو PDF.'),
-  send: T('Send request', 'إرسال الطلب'), sending: T('Sending…', 'جارٍ الإرسال…'), consent: T('OMNEX may use these details to answer this request, as described in the', 'أوافق على استخدام أومنيكس لهذه البيانات للرد على طلبي وفق'), pp: T('privacy policy', 'سياسة الخصوصية'),
+  send: T('Send request', 'إرسال الطلب'), sending: T('Sending…', 'جارٍ الإرسال…'), consent: T('I acknowledge the', 'أقرّ بأنني اطّلعت على'), pp: T('Privacy Policy', 'سياسة الخصوصية'), consent2: T('and understand that my personal information will be processed to respond to my enquiry, prepare quotations and fulfil any resulting contractual obligations.', '، وأفهم أن بياناتي الشخصية ستُعالج للرد على استفساري وإعداد عروض الأسعار وتنفيذ أي التزامات تعاقدية تترتب على ذلك.'),
   many: T('Several parts? Write one per line, with the quantity.', 'أكثر من قطعة؟ اكتب كل قطعة في سطر مع الكمية.'),
   okH: T('Request received', 'تم استلام الطلب'), okP: T('Keep this reference and quote it if you contact us:', 'احتفظ بهذا الرقم المرجعي واذكره عند التواصل معنا:'), after: T('We will read your request and reply to the email you gave, with questions or a written offer. You pay nothing now.', 'سنقرأ طلبك ونرد على بريدك بأسئلة أو بعرض مكتوب. لا تدفع شيئاً الآن.'), again: T('Send another request', 'إرسال طلب آخر'),
-  eName: T('Enter your name.', 'أدخل اسمك.'), eMail: T('Enter an email address we can reply to.', 'أدخل بريداً إلكترونياً صحيحاً للرد عليك.'), eCons: T('Tick the box so we may use your details to reply.', 'ضع علامة الموافقة لنتمكن من الرد عليك.'), eFile: T('Remove a file: at most 5, 10 MB in total, JPG, PNG, WebP or PDF.', 'احذف ملفاً: بحد أقصى 5 ملفات و10 ميغابايت، JPG أو PNG أو WebP أو PDF.'),
+  eName: T('Enter your name.', 'أدخل اسمك.'), eMail: T('Enter an email address we can reply to.', 'أدخل بريداً إلكترونياً صحيحاً للرد عليك.'), eCons: T('Tick the box to confirm you have read the Privacy Policy.', 'ضع علامة لتأكيد اطلاعك على سياسة الخصوصية.'), eFile: T('Remove a file: at most 5, 10 MB in total, JPG, PNG, WebP or PDF.', 'احذف ملفاً: بحد أقصى 5 ملفات و10 ميغابايت، JPG أو PNG أو WebP أو PDF.'),
   eParts: T('Give a part number, a VIN or serial, a photo, or describe the part.', 'أدخل رقم القطعة أو الهيكل، أو أرفق صورة، أو صف القطعة.'),
   eMsg: T('Tell us what you need, or attach a file.', 'أخبرنا بما تحتاجه أو أرفق ملفاً.'), eType: T('cannot be used. Choose JPG, PNG, WebP or PDF.', 'لا يمكن استخدامه. اختر JPG أو PNG أو WebP أو PDF.'),
   eRate: T('Too many requests from this connection. Try again in an hour.', 'طلبات كثيرة من هذا الاتصال. حاول بعد ساعة.'), eSrv: T('We could not save your request. Your text is still here, so please try again.', 'تعذّر حفظ طلبك. ما كتبته ما زال هنا، حاول مرة أخرى.'),
@@ -55,14 +55,17 @@ export function EnquiryForm({ locale, fixed, service }: { locale: Locale; fixed?
   useEffect(() => { const pop = () => { moved.current = true; setStep(history.state?.omnexStep === 2 ? 2 : 1); }; addEventListener('popstate', pop); return () => removeEventListener('popstate', pop); }, []); // the browser's Back returns to the first half
   const back = useRef(false); const [brief, setBrief] = useState(false); const slot = `omnex-draft-${service ?? (short && fixed !== 'general' ? 'partner' : fixed) ?? 'quote'}`;
   const [names, setNames] = useState<string[]>([]);
-  const keep = () => { const f = form.current; if (!f) return; const d: Record<string, string> = {}; new FormData(f).forEach((v, k) => { if (typeof v === 'string' && v && !['locale', 'kind', 'website', 'consent'].includes(k)) d[k] = v; }); if ((f.elements.namedItem('files') as HTMLInputElement | null)?.files?.length) d._files = '1'; if (history.state?.omnexStep === 2) d._step = '2'; try { sessionStorage.setItem(slot, JSON.stringify(d)); } catch {} };
+  const fresh = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+  const key = useRef(''), sent = useRef(''); // one key per unchanged request: a retry after a dropped connection sends the same key, so the server returns the first reference; any edit gets a new key
+  const sign = (fd: FormData) => JSON.stringify([...fd].map(([k, v]) => [k, typeof v === 'string' ? v : `${v.name}:${v.size}:${v.lastModified}`])); // the whole request, compared exactly, so no edit can pass for a retry
+  const keep = () => { const f = form.current; if (!f) return; const d: Record<string, string> = {}; new FormData(f).forEach((v, k) => { if (typeof v === 'string' && v && !['locale', 'kind', 'website', 'consent'].includes(k)) d[k] = v; }); if ((f.elements.namedItem('files') as HTMLInputElement | null)?.files?.length) d._files = '1'; if (history.state?.omnexStep === 2) d._step = '2'; if (key.current) { d._key = key.current; d._sig = sent.current; } try { sessionStorage.setItem(slot, JSON.stringify(d)); } catch {} };
   const forget = () => { try { sessionStorage.removeItem(slot); } catch {} };
   useEffect(() => { // what was typed is kept in this tab only, until the request is sent, so following a link or changing language loses nothing
     try {
       const d = JSON.parse(sessionStorage.getItem(slot) ?? '{}') as Record<string, string>; const asked = new URLSearchParams(location.search);
       if (!fixed && !asked.has('activity') && !asked.has('kind') && topics.some((x) => x.id === d.topic)) setTopic(d.topic); if (d.category && !asked.has('category')) setCat(d.category);
       for (const [k, v] of Object.entries(d)) { const el = form.current?.elements.namedItem(k); if (k !== 'topic' && k !== 'category' && el instanceof HTMLElement && 'value' in el && !(el as HTMLInputElement).value) (el as HTMLInputElement).value = v; }
-      if (d._files) setErr({ files: tr(L.lost, locale) }); if (d._step && history.state?.omnexStep === 2) setStep(2);
+      if (d._key && /^[A-Za-z0-9-]{16,64}$/.test(d._key)) { key.current = d._key; sent.current = d._sig ?? ''; } if (d._files) setErr({ files: tr(L.lost, locale) }); if (d._step && history.state?.omnexStep === 2) setStep(2);
     } catch {}
   }, [slot, fixed, locale]);
   useEffect(() => { if (ref) done.current?.focus(); else if (back.current) { back.current = false; (head.current ?? (form.current?.elements.namedItem('name') as HTMLElement | null))?.focus(); } }, [ref]);
@@ -86,10 +89,11 @@ export function EnquiryForm({ locale, fixed, service }: { locale: Locale; fixed?
     setErr(x); const first = (short ? ['name', 'email', 'message', 'files', 'consent'] as const : ['parts', 'message', 'files', 'name', 'email', 'consent'] as const).find((k) => x[k]);
     if (first) { if (!short && ['parts', 'files', 'message'].includes(first)) go(1); focus(first === 'parts' ? 'part_number' : first); return; }
     if (process.env.NEXT_PUBLIC_PREVIEW) { setErr({ form: t(L.prev) }); return; }
+    fd.delete('key'); const s = sign(fd); if (!key.current || s !== sent.current) { key.current = fresh(); sent.current = s; } fd.set('key', key.current); keep();
     setBusy(true); who.current = Object.fromEntries(['name', 'email', 'company', 'phone', 'country'].map((k) => [k, v(k)]));
     try {
       const r = await fetch('/api/enquiries', { method: 'POST', body: fd }); const j = await r.json().catch(() => ({}));
-      if (r.ok && j.reference) { setRef(j.reference); setStep(1); setNames([]); forget(); if (history.state?.omnexStep) history.replaceState({ omnexStep: 1 }, ''); }
+      if (r.ok && j.reference) { setRef(j.reference); setStep(1); setNames([]); forget(); key.current = ''; sent.current = ''; if (history.state?.omnexStep) history.replaceState({ omnexStep: 1 }, ''); }
       else if (j.error === 'fields') { setErr({ email: t(L.eMail) }); focus('email'); } else setErr({ form: t(r.status === 429 ? L.eRate : j.error === 'files' ? L.eFile : L.eSrv) });
     } catch { setErr({ form: t(L.eSrv) }); } finally { setBusy(false); }
   }
@@ -129,7 +133,7 @@ export function EnquiryForm({ locale, fixed, service }: { locale: Locale; fixed?
         {F({ n: 'company', l: L.company, autoComplete: 'organization' })}{F({ n: 'phone', l: L.phone, type: 'tel', autoComplete: 'tel', dir: 'ltr' })}
         {fixed !== 'general' && F({ n: 'country', l: L.country, autoComplete: 'country-name' })}
         {short && Details}
-        <div className="sm:col-span-2"><label className="flex items-start gap-3 text-sm text-soft"><input name="consent" type="checkbox" aria-invalid={!!err.consent} aria-describedby={err.consent ? `${uid}-e-consent` : undefined} className="mt-1 size-5 shrink-0 accent-[var(--accent-fill)]" /><span>{t(L.consent)} <Link className="text-accent-text underline underline-offset-4" href={`/${locale}/legal/privacy`} target="_blank">{t(L.pp)}</Link>.</span></label>{err.consent && <p id={`${uid}-e-consent`} className="mt-2 text-sm text-bad">{err.consent}</p>}</div>
+        <div className="sm:col-span-2"><label className="flex items-start gap-3 text-sm text-soft"><input name="consent" type="checkbox" aria-invalid={!!err.consent} aria-describedby={err.consent ? `${uid}-e-consent` : undefined} className="mt-1 size-5 shrink-0 accent-[var(--accent-fill)]" /><span>{t(L.consent)} <Link className="text-accent-text underline underline-offset-4" href={`/${locale}/legal/privacy`} target="_blank">{t(L.pp)}</Link>{locale === 'ar' ? '' : ' '}{t(L.consent2)}</span></label>{err.consent && <p id={`${uid}-e-consent`} className="mt-2 text-sm text-bad">{err.consent}</p>}</div>
       </div>
       <div className="flex flex-wrap items-center gap-4 sm:col-span-2"><button className="btn btn-pri min-w-44" disabled={busy}>{t(!short && step === 1 ? L.next : busy ? L.sending : L.send)}</button>{!short && step === 2 && <button type="button" className="btn btn-sec" onClick={() => go(1)}>{t(L.back)}</button>}<p role="alert" className="max-w-[48ch] text-sm text-bad">{err.form}</p></div>
     </form>

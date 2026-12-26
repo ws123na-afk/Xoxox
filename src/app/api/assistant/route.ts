@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { company } from '@/content/site';
 import { MAX_Q, MAX_TURNS, reply } from '@/lib/assistant-ai';
+import { readCapped } from '@/lib/body';
 import { bindings } from '@/lib/cloudflare';
 import { isLocal } from '@/lib/db';
 import { networkHash } from '@/lib/network';
@@ -14,8 +15,8 @@ const empty = (status: number) => new NextResponse(null, { status, headers: { 'c
 export async function POST(req: NextRequest) {
   if (!trustedOrigin(req.headers.get('origin'), company.url, isLocal || process.env.NODE_ENV === 'development')) return empty(403);
   const env = bindings(); if (!env?.AI || !env.DB || process.env.ASSISTANT_AI !== 'on') return empty(503);
-  if (Number(req.headers.get('content-length') ?? 0) > 16_000) return empty(413);
-  const text = await req.text().catch(() => ''); if (text.length > 8_000) return empty(413);
+  const raw = await readCapped(req, 16_000).catch(() => new Uint8Array(0)); if (!raw) return empty(413);
+  const text = new TextDecoder().decode(raw); if (text.length > 8_000) return empty(413);
   let json: unknown; try { json = JSON.parse(text); } catch { return empty(400); }
   const p = body.safeParse(json); if (!p.success) return empty(422);
   const hash = networkHash(req.headers); if (!hash) return empty(503);

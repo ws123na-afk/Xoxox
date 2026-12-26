@@ -16,3 +16,9 @@ test('D1 requests can be progressed but not renumbered or deleted', () => {
   assert.throws(() => db.exec("update enquiries set reference='X' where id='a'"), /cannot change/); assert.throws(() => db.exec("delete from enquiries where id='a'"), /never deleted/);
 });
 test('D1 files need a request and an allowed type', () => { const db = fresh(); db.exec('pragma foreign_keys=on'); add(db, 'a'); const f = (mime: string, e: string) => db.prepare('insert into files (name,mime,size,path,enquiry_id) values (?,?,?,?,?)').run('f', mime, 5, mime + e, e); f('image/png', 'a'); assert.throws(() => f('text/html', 'a'), /CHECK/); assert.throws(() => f('image/png', 'none'), /FOREIGN KEY/); });
+test('D1 keeps one request per submit key and lets old callers send without one', () => {
+  const db = fresh(); const put = (id: string, key: string | null) => db.prepare('insert into enquiries (id, kind, name, email, ip_hash, submit_key) values (?,?,?,?,?,?)').run(id, 'general', 'Test', 't@example.com', 'k' + id, key);
+  put('a', 'same-key-aaaa-bbbb'); assert.throws(() => put('b', 'same-key-aaaa-bbbb'), /UNIQUE/); put('c', null); put('d', null);
+  assert.throws(() => put('e', 'short'), /CHECK/); assert.throws(() => db.exec("update enquiries set submit_key='other-key-cccc-dddd' where id='a'"), /cannot change/);
+  assert.equal((db.prepare("select count(*) n from enquiries").get() as { n: number }).n, 3);
+});

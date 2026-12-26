@@ -5,14 +5,18 @@
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "preview_urls": false,
+  // The public address. www and the temporary workers.dev address forward to it (src/lib/canonical.ts). Mail records are separate and never set here.
+  "workers_dev": true,
+  "routes": [{ "pattern": "omnexgulf.com", "custom_domain": true }, { "pattern": "www.omnexgulf.com", "custom_domain": true }],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "omnex-gulf-solutions" }],
   "d1_databases": [{ "binding": "DB", "database_name": "omnex", "migrations_dir": "cloudflare/migrations" }],
   "r2_buckets": [{ "binding": "FILES", "bucket_name": "omnex-private" }],
-  "send_email": [{ "name": "EMAIL" }],
+  // Request alerts. The binding may send only to this one verified address, so a bug can never mail anyone else. Free on every plan.
+  "send_email": [{ "name": "EMAIL", "destination_address": "info@omnexgulf.com" }],
   // Secrets (DATABASE_URL, SUPABASE_SECRET_KEY, IP_HASH_SALT, RESEND_API_KEY) are set with `wrangler secret put`, never here.
   // The AI helper. Set ASSISTANT_AI to "off" to switch it off; the panel then gives published answers only.
   "ai": { "binding": "AI", "remote": true },
-  "vars": { "OMNEX_HOST": "cloudflare", "ASSISTANT_AI": "on" },
+  "vars": { "OMNEX_HOST": "cloudflare", "ASSISTANT_AI": "on", "MAIL_FROM": "alerts@omnexgulf.com", "MAIL_TO": "info@omnexgulf.com" },
   "observability": { "enabled": true }
 }

@@ -12,13 +12,18 @@ export async function overLimit(hash: string) {
   if (db) return ((await db.prepare("select count(*) n from enquiries where ip_hash = ? and created_at > strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-1 hour')").bind(hash).first<number>('n')) ?? 0) >= LIMIT;
   const [{ n }] = await tx('system', (q) => q<{ n: number }>("select count(*)::int n from public.enquiries where ip_hash=$1 and created_at > now() - interval '1 hour'", [hash])); return n >= LIMIT;
 }
+/** The reference of a request already saved under this key, so a retried Send returns it instead of saving a copy. */
+export async function priorRequest(key?: string) {
+  const db = bindings()?.DB; if (!key || !db) return null;
+  return (await db.prepare('select reference from enquiries where submit_key = ?').bind(key).first<string>('reference')) ?? null;
+}
 /** Stores the request and its files together or not at all, and returns the reference the database issued. */
 export async function saveRequest(e: Enquiry, hash: string, files: Stored[]): Promise<string> {
-  const db = bindings()?.DB; const values = cols.map((k) => e[k] || null);
+  const db = bindings()?.DB; const values = cols.map((k) => e[k] || null); // the key guards against copies on D1 only; local Postgres has no column for it
   if (db) {
     const id = crypto.randomUUID();
     const res = await db.batch<{ reference: string }>([
-      db.prepare(`insert into enquiries (id, ${cols.join(', ')}, ip_hash) values (${Array(cols.length + 2).fill('?').join(', ')})`).bind(id, ...values, hash),
+      db.prepare(`insert into enquiries (id, ${cols.join(', ')}, ip_hash, submit_key) values (${Array(cols.length + 3).fill('?').join(', ')})`).bind(id, ...values, hash, e.key ?? null),
       ...files.map((f) => db.prepare('insert into files (name, mime, size, path, enquiry_id) values (?, ?, ?, ?, ?)').bind(f.name, f.mime, f.size, f.path, id)),
       db.prepare('select reference from enquiries where id = ?').bind(id),
     ]);
