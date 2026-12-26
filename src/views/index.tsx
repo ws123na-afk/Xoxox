@@ -3,7 +3,7 @@ import { Suspense, type ReactNode } from 'react';
 import { Check } from '@phosphor-icons/react/dist/ssr';
 import { about, home, products, ui, company } from '@/content/site';
 import { serviceBySlug, services, activities, divisionById, kindFor, areaOf, photos, type Figure } from '@/content/services';
-import { legal, reviewed, draftNote } from '@/content/legal';
+import { legal, reviewed, draftNote, contactNote, versionNote } from '@/content/legal';
 import { T, tr, type Locale } from '@/lib/i18n';
 import type { Kind } from '@/lib/enquiry';
 import { Rise } from '@/components/Rise';
@@ -135,12 +135,15 @@ function QuoteNext({ locale }: P) {
     {chat && <a className="quote-chat mt-6 inline-flex min-h-11 items-center gap-2 font-semibold text-accent-text underline underline-offset-4" href={chat} target="_blank" rel="noopener noreferrer">{tr(T('Prefer WhatsApp? Send the number or photo there.', 'تفضّل واتساب؟ أرسل الرقم أو الصورة هناك.'), locale)}</a>}</div>;
 }
 export function ContactView({ locale }: P) {
-  const has = company.email || company.phone || company.whatsapp || company.address;
+  const has = company.email || company.phone || company.address;
   return <><Hero low h={tr(ui.contact, locale)} p={tr(T('Write to us here and one of the founders will answer.', 'اكتب لنا هنا وسيرد عليك أحد المؤسسين.'), locale)} /><div className="shell grid gap-12 py-16 lg:grid-cols-[1fr_1.7fr] md:py-24"><div>{has && <div className="mb-8 text-lg"><ContactLines locale={locale} /></div>}<SocialLinks locale={locale} className="mb-6" />
     <ul className="border-t border-line-strong">{[[ui.quote, 'quote'], [T('Supply or represent', 'التوريد والتمثيل التجاري'), 'partners']].map(([t, h]) => <li key={h as string} className="border-b border-line"><Link className="flex min-h-14 items-center text-lg font-semibold hover:text-accent-text" href={`/${locale}/${h as string}`}>{tr(t as { en: string; ar: string }, locale)}</Link></li>)}</ul></div><Form locale={locale} fixed="general" /></div></>;
 }
 export function LegalView({ locale, id }: P & { id: keyof typeof legal }) {
-  const d = legal[id]; return <article className="shell max-w-[860px]! pb-24 pt-32 md:pt-40"><h1 className="mega grad">{tr(d.t, locale)}</h1>{!reviewed && <p className="mt-8 border border-warn p-4 text-warn">{tr(draftNote, locale)}</p>}{d.s.map((s) => <section key={s.t.en} className="mt-12"><h2 className="mid">{tr(s.t, locale)}</h2><p className="mt-3 text-lg text-soft">{tr(s.p, locale)}</p></section>)}</article>;
+  const d = legal[id], wa = whatsappLink(company.whatsapp, tr(T('Hello OMNEX', 'مرحباً OMNEX'), locale));
+  return <article className="shell max-w-[860px]! pb-24 pt-32 md:pt-40"><h1 className="mega grad">{tr(d.t, locale)}</h1>{!reviewed && <p className="mt-8 border border-warn p-4 text-warn">{tr(draftNote, locale)} {tr(versionNote, locale)}</p>}
+    {d.s.map((s) => <section key={s.t.en} className="mt-12"><h2 className="mid">{tr(s.t, locale)}</h2>{[s.p, ...(s.more ?? [])].map((x) => <p key={x.en} className="mt-3 text-lg text-soft">{tr(x, locale)}</p>)}</section>)}
+    {(company.email || wa) && <section className="mt-12"><h2 className="mid">{tr(contactNote.t, locale)}</h2><p className="mt-3 text-lg text-soft">{tr(contactNote.p, locale)}</p><ul className="mt-3 grid gap-1 text-lg">{company.email && <li><a className="link" href={`mailto:${company.email}`}>{company.email}</a></li>}{wa && <li><a className="link" href={wa} rel="noopener">{tr(T('WhatsApp', 'واتساب'), locale)}</a></li>}</ul></section>}</article>;
 }
 
 function GuideRows({ locale, list }: P & { list: typeof guides }) {

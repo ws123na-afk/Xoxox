@@ -6,13 +6,12 @@ import { Wordmark } from './Mark';
 import { SocialLinks } from './SocialLinks';
 
 export function ContactLines({ locale }: { locale: Locale }) {
-  const none = !company.email && !company.phone && !company.whatsapp && !company.address;
+  const none = !company.email && !company.phone && !company.address; // WhatsApp is the first icon in SocialLinks, right below
   if (none) return <Link prefetch={false} className="link inline-flex min-h-11 items-center text-ink" href={`/${locale}/contact`}>{locale === 'en' ? 'Send us a message' : 'أرسل لنا رسالة'}</Link>;
   return (
     <ul className="grid gap-2" dir="auto">
       {company.email && <li><a className="link" href={`mailto:${company.email}`}>{company.email}</a></li>}
       {company.phone && <li><a className="link" dir="ltr" href={`tel:${company.phone.replace(/\s/g, '')}`}>{company.phone}</a></li>}
-      {company.whatsapp && <li><a className="link" href={`https://wa.me/${company.whatsapp.replace(/\D/g, '')}`}>WhatsApp</a></li>}
       {company.address && <li>{company.address}</li>}
     </ul>
   );

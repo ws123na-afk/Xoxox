@@ -29,12 +29,26 @@ FACTS
 ${facts}`;
 
 const digits = (s: string) => s.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660)).replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x6f0));
-/** Removes emails and phone-like numbers before anything leaves for the model. The helper never needs them. */
-export const mask = (s: string) => digits(s).replace(/[^\s@]+@[^\s@]+/g, '[email]').replace(/\+?\d(?:[\s().-]?\d){7,}/g, '[number]');
-const clean = (s: unknown, max: number) => mask(String(s ?? '').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, ' ').trim().slice(0, max));
+// NFKC one character at a time, so full-width and compatibility characters read as plain ones. Two exceptions keep a number in one piece:
+// a space the visitor did not type is dropped (U+FE76 becomes a space and a mark), and a symbol that would turn into letters stays a symbol (™ is not "TM").
+const compat = (s: string) => Array.from(s, (c) => { const n = c.normalize('NFKC'); if (/\s/u.test(c)) return n; return !/\p{L}/u.test(c) && /\p{L}/u.test(n) ? c : n.replace(/\s/gu, ''); }).join('').normalize('NFC');
+// Characters that show nothing: format characters, plus the blank 'letters' and symbols Unicode files elsewhere.
+const BLANK = /[\p{Cf}\u034F\u115F\u1160\u17B4\u17B5\u180B-\u180F\u2800\u3164\uFE00-\uFE0F\uFFA0\u{E0000}-\u{E0FFF}]/gu;
+/** Text with an @ in it may hold an email address, and an address can be written in more ways than any pattern can find. So none of that text
+ *  goes to the model: the question gets the published answer instead, and an earlier turn is left out. U+FF20 and U+FE6B are the other two characters that read as @. */
+export const hasAddress = (s: string) => /[@\uFF20\uFE6B]/u.test(s);
+/** Any number of 7 or more digits, in any script, becomes [number], whatever sits between the digits except a letter. That also hides some long part numbers,
+ *  dates and lists of sizes; the helper does not need them. A digit and a separator are never the same character, so this stays fast on any input. */
+const SEP = String.raw`(?:[^\p{L}\p{N}]|\p{Lm})*`;
+const NUMBER = new RegExp(String.raw`\p{N}(?:${SEP}\p{N}){6,}`, 'gu');
+export const mask = (s: string) => digits(compat(s).replace(BLANK, '')).replace(NUMBER, '[number]').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, ' ');
+// Masked whole, then shortened: cutting first could leave the start of a number behind, and normalising can turn one character into many, which must not raise the cost.
+// The route refuses questions over 300 and answers over 900 characters; anything longer than that from another caller is not sent.
+const clean = (s: string, max: number) => (hasAddress(s) || s.length > 900 ? '[not sent]' : mask(s).trim().slice(0, max));
 
 export function messages(q: string, past: Turn[]) {
-  return [{ role: 'system', content: rules }, ...past.slice(-MAX_TURNS).flatMap((t) => [{ role: 'user', content: clean(t.q, MAX_Q) }, { role: 'assistant', content: clean(t.a, 600) }]), { role: 'user', content: clean(q, MAX_Q) }];
+  const safe = past.slice(-MAX_TURNS).filter((t) => !hasAddress(t.q + t.a));
+  return [{ role: 'system', content: rules }, ...safe.flatMap((t) => [{ role: 'user', content: clean(t.q, MAX_Q) }, { role: 'assistant', content: clean(t.a, 600) }]), { role: 'user', content: clean(q, MAX_Q) }];
 }
 /** The most a call can cost. A token never covers less than one byte, so counting every byte as a token is a true upper bound; 32 a message covers the framing. */
 export const worst = (m: { content: string }[]) => Math.ceil(m.reduce((n, x) => n + Buffer.byteLength(x.content) + 32, 0) * IN + MAX_OUT * OUT);
@@ -45,6 +59,7 @@ type Model = { run(model: string, input: unknown): Promise<unknown> };
 type Out = { choices?: { message?: { content?: string } }[]; response?: string; usage?: { neurons?: number; prompt_tokens?: number; completion_tokens?: number } };
 /** One question, one call. The worst case is set aside in the database first; a call that fails or times out keeps it, so the limit can only err on the safe side. */
 export async function reply(db: Db, ai: Model, hash: string, q: string, past: Turn[], wait = 12_000): Promise<{ status: 200; a: string | null } | { status: 429 | 502 }> {
+  if (hasAddress(q)) return { status: 200, a: null }; // no call, no cost: the panel shows the published answer
   const m = messages(q, past), id = crypto.randomUUID();
   try { await db.prepare('insert into assistant_use (id, ip_hash, reserved) values (?, ?, ?)').bind(id, hash, worst(m)).run(); }
   catch (e) { const limit = /\b(day|rate)\b/.test(String((e as Error)?.message)); if (!limit) console.error('assistant ledger failed'); return { status: limit ? 429 : 502 }; }
@@ -71,7 +86,7 @@ const sentences = (s: string) => s.split(/[.!?؟،,;؛\n]+/);
  *  so the rule is blunt: no figures at all, no money, time or contact words, and availability or dealership only as a denial. It holds back some harmless replies too. */
 export function guard(raw: unknown, q: string): string | null {
   const s = digits(String(raw ?? '')).replace(/<think>[\s\S]*?<\/think>/g, '').replace(/[*_`#]+/g, '').replace(/^\s*[-•]\s+/gm, '').replace(/\s*[—–]\s*/g, ', ').trim();
-  if (!s || s.length > 900 || /UNKNOWN/i.test(s)) return null;
+  if (!s || s.length > 900 || /UNKNOWN|\[number\]|\[not sent\]/i.test(s)) return null;
   if ([money, time, contact, claim, count, month, may].some((x) => x.test(s))) return null;
   if (sentences(s).some((x) => denied.test(x) && !no.test(x))) return null;
   if (/[\u0400-\u04ff\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]/.test(s)) return null;
